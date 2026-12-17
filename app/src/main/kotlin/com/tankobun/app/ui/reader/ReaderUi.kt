@@ -401,7 +401,14 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                 .distinctUntilChanged()
                 .collect { visiblePage ->
                     val (item, scrollOffset) = visiblePage ?: return@collect
-                    if (!suppressWebtoonPositionUpdates) {
+                    if (
+                        !suppressWebtoonPositionUpdates &&
+                        shouldFollowAdjacentWebtoonChapter(
+                            initialScrollDoneFor = webtoonInitialScrollDoneFor,
+                            activeChapterUrl = chapter.url,
+                            visibleChapterUrl = item.chapter.url,
+                        )
+                    ) {
                         if (item.chapter.url != chapter.url) {
                             preserveWebtoonScrollOnChapterChange = true
                             continuousWebtoonAnchor = WebtoonReaderAnchor(
