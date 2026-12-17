@@ -49,7 +49,7 @@
                 <data
                     android:host="auth"
                     android:path="/anilist"
-                    android:scheme="tankobun" />
+                    android:scheme="ready" />
             </intent-filter>
             <intent-filter
                 android:icon="@mipmap/ic_launcher"
