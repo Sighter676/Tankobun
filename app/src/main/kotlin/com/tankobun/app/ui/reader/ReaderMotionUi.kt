@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Velocity
+import com.tankobun.app.ReaderDirection
 import com.tankobun.app.state.ReaderChapterSegment
 import com.tankobun.core.model.ReaderPage
 import com.tankobun.core.model.SourceChapter
@@ -18,6 +19,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.pow
+
+internal fun pageTapNavigationDelta(fromLeftSide: Boolean, direction: ReaderDirection): Int =
+    when (direction) {
+        ReaderDirection.LEFT_TO_RIGHT -> if (fromLeftSide) -1 else 1
+        ReaderDirection.RIGHT_TO_LEFT -> if (fromLeftSide) 1 else -1
+    }
+
+/** Horizontal movement in screen coordinates: negative means the finger moved left. */
+internal fun horizontalPageSwipeDelta(movementX: Float, direction: ReaderDirection): Int =
+    when (direction) {
+        ReaderDirection.LEFT_TO_RIGHT -> if (movementX < 0f) 1 else -1
+        ReaderDirection.RIGHT_TO_LEFT -> if (movementX < 0f) -1 else 1
+    }
 
 internal enum class ReaderPanAxis {
     BOTH,
