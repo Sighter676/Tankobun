@@ -302,6 +302,7 @@ internal fun BrowseScreen(
     var genresOpen by remember { mutableStateOf(false) }
     var tagsOpen by remember { mutableStateOf(false) }
     var advancedOpen by remember { mutableStateOf(false) }
+    var savedFiltersOpen by remember { mutableStateOf(false) }
     val controlsActive = state.browseControlsActive()
     val trackedStatuses = remember(state.libraryItems) { state.libraryItems.trackedMediaStatuses() }
     val selectedLibraryItems = remember(state.libraryItems, state.selectedLibraryMediaIds, state.selectedLibraryBatchMedia) {
@@ -324,6 +325,7 @@ internal fun BrowseScreen(
                 onOpenTags = { tagsOpen = true },
                 onOpenPicker = { picker = it },
                 onOpenAdvanced = { advancedOpen = true },
+                onOpenSaved = { savedFiltersOpen = true },
             )
 
             state.message?.let {
@@ -411,6 +413,20 @@ internal fun BrowseScreen(
                 state = state,
                 viewModel = viewModel,
                 onDismiss = { tagsOpen = false },
+            )
+        }
+
+        if (savedFiltersOpen) {
+            SavedBrowseFiltersDialog(
+                filters = state.savedBrowseFilters,
+                canSaveCurrent = state.hasBrowseQueryOrFilters(),
+                onSave = viewModel::saveCurrentBrowseFilter,
+                onApply = { filter ->
+                    savedFiltersOpen = false
+                    viewModel.applySavedBrowseFilter(filter)
+                },
+                onDelete = viewModel::deleteSavedBrowseFilter,
+                onDismiss = { savedFiltersOpen = false },
             )
         }
 
@@ -508,6 +524,7 @@ internal fun BrowseFilterBar(
     onOpenTags: () -> Unit,
     onOpenPicker: (BrowsePicker) -> Unit,
     onOpenAdvanced: () -> Unit,
+    onOpenSaved: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -575,6 +592,15 @@ internal fun BrowseFilterBar(
                     selected = state.browseSelection.years != null,
                     icon = TankobunIcons.CalendarMonth,
                     onClick = { onOpenPicker(BrowsePicker.YEAR) },
+                )
+            }
+            item {
+                BrowseFilterPill(
+                    label = "Saved",
+                    value = state.savedBrowseFilters.size.toString(),
+                    selected = state.savedBrowseFilters.isNotEmpty(),
+                    icon = TankobunIcons.CollectionsBookmark,
+                    onClick = onOpenSaved,
                 )
             }
             item {
@@ -980,6 +1006,90 @@ internal fun BrowseResults(
             tankobunString(R.string.browse_no_results)
         },
     )
+}
+
+@Composable
+internal fun SavedBrowseFiltersDialog(
+    filters: List<SavedBrowseFilter>,
+    canSaveCurrent: Boolean,
+    onSave: (String) -> Unit,
+    onApply: (SavedBrowseFilter) -> Unit,
+    onDelete: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    FilterDialogFrame(
+        title = "Saved filters",
+        onDismiss = onDismiss,
+        footer = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDismiss) { Text(tankobunString(R.string.common_close)) }
+                Button(
+                    enabled = canSaveCurrent && name.isNotBlank(),
+                    onClick = {
+                        onSave(name.trim())
+                        name = ""
+                    },
+                ) { Text("Save current") }
+            }
+        },
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Preset name") },
+            placeholder = { Text("e.g. Medieval fantasy") },
+        )
+        if (filters.isEmpty()) {
+            Text(
+                "No saved filters yet. Configure Browse filters, give this preset a name, then save it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 18.dp),
+            )
+        } else {
+            LazyColumn(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(filters, key = { it.id }) { filter ->
+                    Surface(
+                        shape = LocalTankobunStyle.current.themeShapes.control,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(filter.name, style = MaterialTheme.typography.titleSmall)
+                                val count = filter.genres.size + filter.tags.size +
+                                    filter.selection.formats.size + filter.selection.statuses.size +
+                                    filter.selection.countries.size + if (filter.selection.years != null) 1 else 0
+                                Text(
+                                    "$count filters" + filter.searchQuery.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            TextButton(onClick = { onApply(filter) }) { Text("Apply") }
+                            TextButton(onClick = { onDelete(filter.id) }) { Text("Delete") }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
