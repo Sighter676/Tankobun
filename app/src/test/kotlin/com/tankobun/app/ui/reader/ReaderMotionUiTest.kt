@@ -1,6 +1,7 @@
 package com.tankobun.app.ui.reader
 
 import androidx.compose.ui.unit.Velocity
+import com.tankobun.app.ReaderDirection
 import com.tankobun.app.state.ReaderChapterSegment
 import com.tankobun.core.model.ReaderPage
 import com.tankobun.core.model.SourceChapter
@@ -67,6 +68,22 @@ class ReaderMotionUiTest {
                 visibleChapterUrl = "chapter-5",
             ),
         )
+    }
+
+    @Test
+    fun leftToRightPageTapsAndSwipesUseExpectedNavigation() {
+        assertEquals(-1, pageTapNavigationDelta(fromLeftSide = true, ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(1, pageTapNavigationDelta(fromLeftSide = false, ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(1, horizontalPageSwipeDelta(movementX = -100f, ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(-1, horizontalPageSwipeDelta(movementX = 100f, ReaderDirection.LEFT_TO_RIGHT))
+    }
+
+    @Test
+    fun rightToLeftPageTapsAndSwipesReverseNavigation() {
+        assertEquals(1, pageTapNavigationDelta(fromLeftSide = true, ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(-1, pageTapNavigationDelta(fromLeftSide = false, ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(-1, horizontalPageSwipeDelta(movementX = -100f, ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(1, horizontalPageSwipeDelta(movementX = 100f, ReaderDirection.RIGHT_TO_LEFT))
     }
 
     @Test
