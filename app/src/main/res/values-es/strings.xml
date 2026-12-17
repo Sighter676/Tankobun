@@ -2,7 +2,7 @@
     <string name="msg_library_sync_incomplete">AniList devolvió una biblioteca incompleta. Se conservó tu biblioteca guardada. Intenta sincronizar de nuevo más tarde.</string>
     <string name="settings_refresh_library_on_open">Actualizar biblioteca al abrir la app</string>
     <string name="settings_refresh_library_on_open_desc">Comprueba AniList al iniciar la app o volver tras al menos dos horas sin usarla. Reutiliza la caché y respeta los límites del servidor. Puedes sincronizar manualmente en cualquier momento.</string>
-    <string name="app_name">Tankobun</string>
+    <string name="app_name">ReadY</string>
 
     <string name="common_about">Acerca de</string>
     <string name="common_active">activo</string>
@@ -86,11 +86,11 @@
     <string name="settings_backups">Copias de seguridad</string>
     <string name="settings_sources">Fuentes</string>
     <string name="settings_profile">Perfil</string>
-    <string name="settings_index_intro">Ajusta Tankobun a tu forma de leer, explorar y sincronizar.</string>
+    <string name="settings_index_intro">Ajusta ReadY a tu forma de leer, explorar y sincronizar.</string>
     <string name="settings_unofficial_notice">Aplicación no oficial. Las extensiones de fuentes y los proveedores de contenido son de terceros.</string>
     <string name="settings_profile_subtitle">Gestiona la visualización de la cuenta, estadísticas de lectura y visibilidad de contenido.</string>
     <string name="settings_profile_local">Perfil local</string>
-    <string name="settings_profile_local_name">Lector de Tankobun</string>
+    <string name="settings_profile_local_name">Lector de ReadY</string>
     <string name="settings_profile_signed_out">Conecta AniList para mostrar tu avatar, banner y estadísticas de la cuenta.</string>
     <string name="settings_nsfw_visible">NSFW visible</string>
     <string name="settings_nsfw_hidden">NSFW oculto</string>
@@ -102,10 +102,10 @@
     <string name="settings_reader_subtitle">Ajusta paginación, desplazamiento y espaciado.</string>
     <string name="settings_anilist_subtitle">Elige el catálogo de navegación y gestiona la sincronización de cuentas.</string>
     <string name="settings_custom_lists_subtitle">Crea, renombra y elimina listas personalizadas de manga. Los manga permanecen en sus listas normales de estado.</string>
-    <string name="settings_languages_subtitle">Elige el idioma de la app y qué idiomas de fuentes debe mostrar Tankobun de forma predeterminada.</string>
+    <string name="settings_languages_subtitle">Elige el idioma de la app y qué idiomas de fuentes debe mostrar ReadY de forma predeterminada.</string>
     <string name="settings_backups_subtitle">Guarda y restaura tu biblioteca de manga y los ajustes de la app.</string>
     <string name="settings_sources_subtitle">Gestiona extensiones de fuentes instaladas y entradas del repositorio.</string>
-    <string name="settings_about_subtitle">Un poco de contexto sobre qué es y qué no es Tankobun.</string>
+    <string name="settings_about_subtitle">Un poco de contexto sobre qué es y qué no es ReadY.</string>
     <string name="settings_downloads_subtitle">Revisa el almacenamiento local de capítulos y elimina manga descargado.</string>
     <string name="settings_theme_section">Tema</string>
     <string name="settings_theme_automatic">Seguir claro/oscuro</string>
@@ -479,7 +479,7 @@
     <string name="source_setup_description">Añade un repositorio para instalar fuentes de lectura.</string>
     <string name="source_setup_action">Añadir fuentes</string>
     <string name="source_setup_help_title">Cómo añadir fuentes</string>
-    <string name="source_setup_help_body">Tankobun no proporciona fuentes de lectura ni enlaces a repositorios. Debes encontrar un repositorio de extensiones compatible por tu cuenta.</string>
+    <string name="source_setup_help_body">ReadY no proporciona fuentes de lectura ni enlaces a repositorios. Debes encontrar un repositorio de extensiones compatible por tu cuenta.</string>
     <string name="source_setup_help_steps">1. Pega la URL del repositorio en “%1$s” y toca “%2$s”.\n\n2. Instala una fuente de lectura de la lista.\n\n3. Vuelve a este manga y selecciona la fuente para ver sus capítulos.</string>
     <string name="source_setup_open_repository">Abrir repositorio</string>
     <string name="source_choose_to_read">Elige una fuente para explorar y leer.</string>
@@ -621,12 +621,12 @@
     <string name="backup_anilist_manga">Copia de seguridad de manga de AniList</string>
     <string name="backup_mal_xml">XML de MyAnimeList</string>
     <string name="backup_matched_count">%1$d / %2$d coincidentes</string>
-    <string name="backup_restore_desc">Puedes restaurar esta copia desde la página web de importación de AniList o directamente en Tankobun.</string>
+    <string name="backup_restore_desc">Puedes restaurar esta copia desde la página web de importación de AniList o directamente en ReadY.</string>
     <string name="backup_sync_first">Sincronizar primero</string>
     <string name="backup_save">Guardar copia</string>
     <string name="backup_restore">Restaurar</string>
     <string name="backup_scheduled">Copias programadas</string>
-    <string name="backup_scheduled_desc">Elige una carpeta y Tankobun guardará copias fechadas de la biblioteca allí.</string>
+    <string name="backup_scheduled_desc">Elige una carpeta y ReadY guardará copias fechadas de la biblioteca allí.</string>
     <string name="backup_selected_folder">Carpeta seleccionada</string>
     <string name="backup_choose_folder">Elegir carpeta</string>
     <string name="backup_change_folder">Cambiar carpeta</string>
@@ -654,7 +654,7 @@
     <string name="backup_missing_mal">%1$d manga tienen ID de MAL; %2$d incluidos sin coincidencia de MAL.</string>
     <string name="backup_mal_matched_summary">%1$d / %2$d coincidentes con MAL</string>
     <string name="backup_app_settings">Copia de ajustes de la app</string>
-    <string name="backup_app_settings_json">JSON de ajustes de Tankobun</string>
+    <string name="backup_app_settings_json">JSON de ajustes de ReadY</string>
     <string name="backup_app_settings_desc">Exporta diseño, lector, preferencias de biblioteca, idioma, filtros de fuentes y manifiesto de fuentes instaladas.</string>
     <string name="backup_save_settings">Guardar ajustes</string>
     <string name="backup_restore_settings">Restaurar ajustes</string>
@@ -667,16 +667,16 @@
     <string name="about_anilist_website">Sitio web de AniList</string>
     <string name="about_replay_tutorial">Repetir tour de la app</string>
     <string name="about_summary">Tutorial y avisos</string>
-    <string name="about_project_title">Acerca de Tankobun</string>
+    <string name="about_project_title">Acerca de ReadY</string>
     <string name="about_updates">Actualizaciones de la app</string>
     <string name="about_check_updates">Buscar actualizaciones</string>
     <string name="about_update_checking">Buscando actualizaciones...</string>
-    <string name="about_update_not_checked">Tankobun puede buscar releases en GitHub para actualizaciones oficiales del APK de la app.</string>
-    <string name="about_update_current">Tankobun está actualizado.</string>
+    <string name="about_update_not_checked">ReadY puede buscar releases en GitHub para actualizaciones oficiales del APK de la app.</string>
+    <string name="about_update_current">ReadY está actualizado.</string>
     <string name="about_update_available">La versión %1$s está disponible.</string>
     <string name="about_update_last_checked">Última búsqueda: %1$s</string>
     <string name="about_update_size">Tamaño de descarga: %1$s</string>
-    <string name="about_update_policy">Las actualizaciones solo descargan builds APK de la app Tankobun. No incluyen contenido de manga, extensiones de fuentes, repositorios de fuentes ni feeds de contenido.</string>
+    <string name="about_update_policy">Las actualizaciones solo descargan builds APK de la app ReadY. No incluyen contenido de manga, extensiones de fuentes, repositorios de fuentes ni feeds de contenido.</string>
     <string name="about_download_update">Descargar actualización</string>
     <string name="about_downloading_update">Descargando actualización...</string>
     <string name="about_open_release">Abrir notas de la release</string>
@@ -723,10 +723,10 @@
     <string name="about_changelog_v41_genres">Los filtros de géneros ahora usan los mismos iconos específicos de Perfil, con un icono más claro para Drama.</string>
     <string name="about_changelog_v411_extension_validation">Los paquetes de extensiones ahora se comprueban con los datos de identidad y firma del repositorio antes de que Android abra el instalador.</string>
     <string name="about_changelog_v412_install_compatibility">Mejorada la compatibilidad de instalación en Android, manteniendo intactos el descubrimiento y la gestión de extensiones.</string>
-    <string name="about_unofficial">Tankobun es un lector independiente, sin afiliación ni respaldo de AniList, MangaBaka u otros proveedores de datos.</string>
+    <string name="about_unofficial">ReadY es un lector independiente, sin afiliación ni respaldo de AniList, MangaBaka u otros proveedores de datos.</string>
     <string name="about_anilist_thanks">Gracias a AniList, MangaBaka y sus comunidades por las API y los metadatos que hacen posible esta integración.</string>
-    <string name="about_anilist_data">AniList es una base de datos y un sitio social de seguimiento de anime y manga. No aloja, sube, comparte, vende ni proporciona manga, capítulos o scanlations. Tankobun accede a metadatos de AniList mediante la API de AniList; la sincronización de cuenta usa autorización del usuario.</string>
-    <string name="about_sources">Las fuentes y extensiones son de terceros. Tankobun solo funciona con formatos de extensión compatibles y configuración local del usuario.</string>
+    <string name="about_anilist_data">AniList es una base de datos y un sitio social de seguimiento de anime y manga. No aloja, sube, comparte, vende ni proporciona manga, capítulos o scanlations. ReadY accede a metadatos de AniList mediante la API de AniList; la sincronización de cuenta usa autorización del usuario.</string>
+    <string name="about_sources">Las fuentes y extensiones son de terceros. ReadY solo funciona con formatos de extensión compatibles y configuración local del usuario.</string>
 
     <string name="sources_empty_installed">No se encontraron extensiones de fuentes compatibles con Tachiyomi instaladas.</string>
     <string name="sources_empty_installed_filter">Ninguna fuente instalada coincide con los filtros actuales.</string>
@@ -755,12 +755,12 @@
     <string name="cache_hours_ago">hace %1$dh</string>
     <string name="cache_days_ago">hace %1$dd</string>
 
-    <string name="onboarding_welcome">Bienvenido a Tankobun</string>
+    <string name="onboarding_welcome">Bienvenido a ReadY</string>
     <string name="onboarding_step_count">Paso %1$d de %2$d</string>
     <string name="onboarding_close_tutorial">Cerrar tutorial</string>
     <string name="onboarding_skip">Omitir</string>
     <string name="onboarding_page_shelf_title">Crea tu estantería de manga</string>
-    <string name="onboarding_page_shelf_body">Tankobun mantiene tu biblioteca de AniList, exploración, progreso de lectura y descargas en un solo lugar.</string>
+    <string name="onboarding_page_shelf_body">ReadY mantiene tu biblioteca de AniList, exploración, progreso de lectura y descargas en un solo lugar.</string>
     <string name="onboarding_page_shelf_bullet_1">Conecta AniList cuando quieras sincronizar tus listas y progreso.</string>
     <string name="onboarding_page_shelf_bullet_2">Explorar también funciona para descubrir manga antes de iniciar sesión.</string>
     <string name="onboarding_page_extensions_title">Agrega extensiones de fuentes</string>
@@ -768,12 +768,12 @@
     <string name="onboarding_page_extensions_bullet_1">Usa Ajustes &gt; Fuentes para instalar o gestionar idiomas de extensiones.</string>
     <string name="onboarding_page_extensions_bullet_2">Mantén activas solo las fuentes que realmente quieras.</string>
     <string name="onboarding_page_source_match_title">Elige una fuente legible</string>
-    <string name="onboarding_page_source_match_body">Abre un manga, toca Fuente y Tankobun revisa las fuentes activadas en busca de coincidencias legibles.</string>
+    <string name="onboarding_page_source_match_body">Abre un manga, toca Fuente y ReadY revisa las fuentes activadas en busca de coincidencias legibles.</string>
     <string name="onboarding_page_source_match_bullet_1">Elige Cambiar en cualquier momento si una fuente es lenta o le faltan capítulos.</string>
     <string name="onboarding_page_source_match_bullet_2">Algunas fuentes necesitan URL directas o pueden fallar sin bloquear el resto.</string>
     <string name="onboarding_page_track_title">Haz seguimiento con AniList</string>
     <string name="onboarding_page_track_body">Conecta AniList para sincronizar tu biblioteca de manga, actualizar estado y progreso, y mantener listas personalizadas en un solo lugar.</string>
-    <string name="onboarding_page_track_bullet_1">Tu inicio de sesión de AniList se abre en el navegador y vuelve de forma segura a Tankobun.</string>
+    <string name="onboarding_page_track_bullet_1">Tu inicio de sesión de AniList se abre en el navegador y vuelve de forma segura a ReadY.</string>
     <string name="onboarding_page_track_bullet_2">Las ediciones manuales pueden guardarse automáticamente tras una breve pausa.</string>
     <string name="onboarding_page_sources_title">Elige fuentes</string>
     <string name="onboarding_page_sources_body">Instala extensiones de fuentes compatibles y luego vincula un manga con una fuente cuando estés listo para leer capítulos.</string>
@@ -809,16 +809,16 @@
     <string name="msg_ready_to_install_extension">%1$s listo para instalar</string>
     <string name="msg_extension_download_failed">Falló la descarga de la extensión</string>
     <string name="msg_extension_package_rejected">El archivo descargado no coincide con el repositorio de extensiones y no se abrió</string>
-    <string name="msg_allow_extension_install">Permite que Tankobun instale extensiones y luego toca Instalar otra vez</string>
+    <string name="msg_allow_extension_install">Permite que ReadY instale extensiones y luego toca Instalar otra vez</string>
     <string name="msg_app_update_manifest_not_configured">El manifiesto de actualizaciones de la app no está configurado</string>
     <string name="msg_checking_app_updates">Buscando actualizaciones de la app</string>
-    <string name="msg_app_update_available">Tankobun %1$s está disponible</string>
-    <string name="msg_app_update_current">Tankobun está actualizado</string>
+    <string name="msg_app_update_available">ReadY %1$s está disponible</string>
+    <string name="msg_app_update_current">ReadY está actualizado</string>
     <string name="msg_app_update_check_failed">No se pudieron buscar actualizaciones de la app</string>
-    <string name="msg_downloading_app_update">Descargando Tankobun %1$s</string>
-    <string name="msg_ready_to_install_app_update">Tankobun %1$s está listo para instalar</string>
+    <string name="msg_downloading_app_update">Descargando ReadY %1$s</string>
+    <string name="msg_ready_to_install_app_update">ReadY %1$s está listo para instalar</string>
     <string name="msg_app_update_download_failed">No se pudo descargar la actualización de la app</string>
-    <string name="msg_allow_app_update_install">Permite que Tankobun instale actualizaciones de la app y luego toca Descargar actualización otra vez</string>
+    <string name="msg_allow_app_update_install">Permite que ReadY instale actualizaciones de la app y luego toca Descargar actualización otra vez</string>
     <string name="msg_installer_returned_before_install">El instalador volvió antes de que %1$s se instalara</string>
     <string name="msg_updated_extension">%1$s actualizado a v%2$s</string>
     <string name="msg_extension_still_old">%1$s sigue en v%2$s; Android no terminó la actualización</string>
@@ -937,9 +937,9 @@
     <string name="reader_error_ssl_title">Falló la conexión segura</string>
     <string name="reader_error_ssl_message">%1$s no pudo establecer una conexión segura. El sitio puede haber cambiado algo de su lado.</string>
     <string name="reader_error_protection_title">La protección de la fuente detuvo la solicitud</string>
-    <string name="reader_error_protection_message">%1$s está pidiendo una verificación de navegador que Tankobun no pudo pasar ahora. Inténtalo más tarde o usa otra fuente.</string>
+    <string name="reader_error_protection_message">%1$s está pidiendo una verificación de navegador que ReadY no pudo pasar ahora. Inténtalo más tarde o usa otra fuente.</string>
     <string name="reader_error_generic_title">No se pudo cargar el capítulo</string>
-    <string name="reader_error_generic_message">Tankobun no pudo abrir este capítulo desde %1$s. La fuente puede estar temporalmente caída o este capítulo puede ya no estar disponible allí.</string>
+    <string name="reader_error_generic_message">ReadY no pudo abrir este capítulo desde %1$s. La fuente puede estar temporalmente caída o este capítulo puede ya no estar disponible allí.</string>
     <string name="reader_error_this_source">esta fuente</string>
 
     <string name="source_picker_no_sources">Activa o instala primero una extensión de fuente</string>
@@ -990,10 +990,10 @@
     <string name="library_mode_anilist">Sincronización AniList</string>
     <string name="detail_save_tracking">Guardar seguimiento</string>
     <string name="backup_local_library">Copia de biblioteca local</string>
-    <string name="backup_tankobun_json">JSON de biblioteca de Tankobun</string>
-    <string name="backup_local_restore_desc">Restaura una copia de biblioteca local de Tankobun en este dispositivo.</string>
+    <string name="backup_tankobun_json">JSON de biblioteca de ReadY</string>
+    <string name="backup_local_restore_desc">Restaura una copia de biblioteca local de ReadY en este dispositivo.</string>
     <string name="onboarding_library_mode_title">Elige tu biblioteca</string>
-    <string name="onboarding_library_mode_body">Elige cómo Tankobun debe guardar tu biblioteca de manga.</string>
+    <string name="onboarding_library_mode_body">Elige cómo ReadY debe guardar tu biblioteca de manga.</string>
     <string name="onboarding_library_mode_local">Biblioteca local</string>
     <string name="onboarding_library_mode_local_desc">Guarda seguimiento, listas, puntuaciones, notas y progreso en este dispositivo.</string>
     <string name="onboarding_library_mode_anilist">Sincronización AniList</string>
@@ -1028,12 +1028,12 @@
     <string name="app_tour_profile_body">Perfil reúne tu cuenta, actividad de lectura y estadísticas.</string>
     <string name="app_tour_profile_point_1">Conecta AniList aquí cuando quieras sincronizar tu cuenta.</string>
     <string name="app_tour_profile_point_2">Consulta totales, actividad reciente y preferencias de seguimiento.</string>
-    <string name="app_tour_settings_title">Ajusta Tankobun</string>
+    <string name="app_tour_settings_title">Ajusta ReadY</string>
     <string name="app_tour_settings_body">Apariencia, lector, descargas, fuentes y copias viven aquí.</string>
     <string name="app_tour_settings_point_1">Refina el tema y la experiencia de lectura en cualquier momento.</string>
     <string name="app_tour_settings_point_2">Gestiona extensiones de fuentes y conserva una copia portátil de tus ajustes.</string>
     <string name="anilist_merge_title">¿Sincronizar esta biblioteca local?</string>
-    <string name="anilist_merge_body">Tankobun puede conservar tus valores locales de seguimiento y subirlos a AniList, luego importar entradas que solo estén en AniList. También puedes usar la biblioteca de AniList tal como está.</string>
+    <string name="anilist_merge_body">ReadY puede conservar tus valores locales de seguimiento y subirlos a AniList, luego importar entradas que solo estén en AniList. También puedes usar la biblioteca de AniList tal como está.</string>
     <string name="anilist_merge_use_anilist">Usar AniList</string>
     <string name="anilist_merge_keep_local">Fusionar local</string>
     <string name="msg_library_loaded">Biblioteca cargada</string>
@@ -1042,8 +1042,8 @@
     <string name="msg_local_backup_saved">Copia de biblioteca local guardada (%1$s)</string>
     <string name="msg_tracking_saved_local">Seguimiento guardado</string>
 
-    <string name="recommendations_default_list_name">Recomendaciones de Tankobun</string>
-    <string name="recommendations_file_label">Recomendaciones de Tankobun</string>
+    <string name="recommendations_default_list_name">Recomendaciones de ReadY</string>
+    <string name="recommendations_file_label">Recomendaciones de ReadY</string>
     <string name="recommendations_share_chooser">Compartir recomendaciones</string>
     <string name="recommendations_import_title">Importar recomendaciones</string>
     <string name="recommendations_import_desc">Revisa metadatos de manga, recomendaciones y mensajes breves opcionales antes de importar.</string>
@@ -1138,7 +1138,7 @@
     <string name="home_trending_empty">Las tendencias no están disponibles ahora.</string>
     <string name="home_genres_empty">Los destacados por género no están disponibles ahora.</string>
     <string name="sources_trust_title">¿Confiar en esta extensión?</string>
-    <string name="sources_trust_explanation">%1$s ejecutará código dentro de Tankobun y podrá acceder a los datos de la app. Continúa solo si confías en su autor.</string>
+    <string name="sources_trust_explanation">%1$s ejecutará código dentro de ReadY y podrá acceder a los datos de la app. Continúa solo si confías en su autor.</string>
     <string name="sources_trust_confirm">Confiar y activar</string>
     <string name="sources_trust_pending">Instalada, pendiente de tu confirmación de confianza. No se ha cargado código de la extensión.</string>
     <string name="sources_trust_review">Revisar extensión</string>
@@ -1154,7 +1154,7 @@
     <string name="about_changelog_v42_chapters">La comprobación diaria de capítulos ahora incluye solo Leyendo. Abrir los detalles actualiza las listas de más de un día; la recarga manual sigue disponible.</string>
     <string name="about_changelog_v42_security">Mayor protección en la confianza de extensiones, importación de copias de seguridad y recomendaciones, validación del inicio de sesión y sincronización de cambios pendientes entre cuentas.</string>
     <string name="about_changelog_v42_interface">Navegación de la biblioteca y conservación del estado de las pantallas mejoradas, con todos los mensajes nuevos traducidos a los cuatro idiomas disponibles.</string>
-    <string name="about_update_obtainium">No necesitas actualizar desde aquí. Las apps que siguen las versiones de GitHub, como Obtainium, pueden instalar las nuevas versiones desde github.com/Tankobun/Tankobun.</string>
+    <string name="about_update_obtainium">No necesitas actualizar desde aquí. Las apps que siguen las versiones de GitHub, como Obtainium, pueden instalar las nuevas versiones desde github.com/ReadY/ReadY.</string>
     <string name="about_changelog_v43_signing">Los APK oficiales ahora los genera y firma el propio proyecto con una clave nueva. Desde la 4.2.2 o anteriores hubo que reinstalar una vez; las próximas actualizaciones se instalan con normalidad, desde aquí o con apps como Obtainium.</string>
     <string name="about_changelog_v43_extensions">Gestiona varios repositorios de extensiones, con nombres y visibilidad conservados en los ajustes y las copias de seguridad. Las extensiones nuevas se guardan dentro de Tankobun, las ya instaladas pueden trasladarse y las actualizaciones pueden hacerse en lote.</string>
     <string name="about_changelog_v43_translations">La lista de capítulos muestra los créditos de traducción que indican las extensiones, y Traducciones puede priorizar un grupo preferido sin ocultar los capítulos de otros grupos.</string>
@@ -1192,11 +1192,11 @@
     <string name="about_mangabaka_website">Sitio de MangaBaka</string>
     <string name="about_catalog_credits">Créditos y licencias de los catálogos</string>
     <string name="about_mangabaka_data">MangaBaka ofrece metadatos y descubrimiento de manga. Los datos originales de MangaBaka usan la licencia CC BY-NC-SA 4.0. Los datos e imágenes de otros proveedores conservan sus respectivos derechos y términos.</string>
-    <string name="about_data_adaptations">Tankobun combina y formatea metadatos para mostrarlos. Las adaptaciones de datos originales de MangaBaka conservan CC BY-NC-SA 4.0. Créditos a los proveedores de origen:</string>
+    <string name="about_data_adaptations">ReadY combina y formatea metadatos para mostrarlos. Las adaptaciones de datos originales de MangaBaka conservan CC BY-NC-SA 4.0. Créditos a los proveedores de origen:</string>
     <string name="about_data_terms">Términos de los datos</string>
     <string name="about_mangabaka_terms">Términos de MangaBaka</string>
     <string name="about_mangabaka_privacy">Privacidad de MangaBaka</string>
-    <string name="about_code_license">El código de Tankobun usa la licencia MIT. Esta licencia no cubre los datos de los catálogos, las imágenes ni los componentes de terceros, que tienen sus propias licencias.</string>
+    <string name="about_code_license">ReadY está basado en Tankobun y se distribuye bajo la licencia MIT. Esta licencia no cubre los datos de los catálogos, las imágenes ni los componentes de terceros, que tienen sus propias licencias.</string>
     <string name="about_third_party_notices">Avisos de terceros</string>
     <string name="catalog_for_you_description">Sugerencias de MangaBaka basadas en tus lecturas y valoraciones.</string>
     <string name="catalog_refresh_recommendations">Actualizar recomendaciones</string>
@@ -1263,12 +1263,12 @@
     <string name="novel_justify" formatted="false">Justificar texto</string>
     <string name="novel_keep_awake" formatted="false">Mantener pantalla encendida</string>
     <string name="about_novel_licenses">Licencias del lector de novelas</string>
-    <string name="about_novel_compatibility">La compatibilidad con fuentes de novelas sigue las API de LNReader y NovelSource. Tankobun no incluye fuentes, contenido de lectura ni direcciones de repositorios.</string>
+    <string name="about_novel_compatibility">La compatibilidad con fuentes de novelas sigue las API de LNReader y NovelSource. ReadY no incluye fuentes, contenido de lectura ni direcciones de repositorios.</string>
     <string name="novel_read_progress">%1$d%% del capítulo</string>
     <string name="novel_source_settings">Ajustes de %1$s</string>
     <string name="novel_source_no_settings">Esta extensión no ofrece ajustes adicionales.</string>
     <string name="novel_source_website">Abrir sitio de la fuente</string>
-    <string name="novel_source_website_hint">Inicia sesión en el sitio de la fuente si es necesario y toca Listo para volver a Tankobun.</string>
+    <string name="novel_source_website_hint">Inicia sesión en el sitio de la fuente si es necesario y toca Listo para volver a ReadY.</string>
     <string name="novel_source_save">Guardar</string>
     <string name="novel_source_reload">Recargar</string>
     <string name="novel_source_done">Listo</string>
@@ -1280,14 +1280,14 @@
     <string name="extensions_updates_finishing_current">Finalizando la actualización actual…</string>
     <string name="extensions_updates_finished">Actualizaciones completadas: %1$d actualizadas, %2$d fallidas.</string>
     <string name="extensions_updates_stopped">Actualizaciones detenidas: %1$d actualizadas, %2$d fallidas.</string>
-    <string name="sources_private_location">En Tankobun</string>
-    <string name="sources_remove_private_cd">Quitar %1$s de Tankobun</string>
+    <string name="sources_private_location">En ReadY</string>
+    <string name="sources_remove_private_cd">Quitar %1$s de ReadY</string>
     <string name="sources_remove_android_copy">Gestionar copia Android de %1$s</string>
-    <string name="sources_migrate_cd">Migrar %1$s a Tankobun</string>
-    <string name="sources_migrate_title">Copiar a Tankobun</string>
+    <string name="sources_migrate_cd">Migrar %1$s a ReadY</string>
+    <string name="sources_migrate_title">Copiar a ReadY</string>
     <string name="sources_migrate_action">Copiar</string>
     <string name="sources_migrate_description">Se conservarán tu biblioteca, progreso y ajustes.\n\nTras copiar %1$s, usa el botón del teléfono para quitar su APK de Android. Otros lectores pueden necesitarlo.</string>
-    <string name="sources_migrating">Copiando extensión a Tankobun…</string>
+    <string name="sources_migrating">Copiando extensión a ReadY…</string>
     <string name="sources_migrated">Copia lista. Usa el botón del teléfono para quitar el APK de Android.</string>
     <string name="sources_private_failed">No se pudo copiar. Se conservó la extensión actual.</string>
     <string name="sources_private_removed">Extensión quitada. Biblioteca, progreso y ajustes conservados.</string>
@@ -1338,7 +1338,7 @@
     <string name="beta_novel_reader_desc">Fuentes de novelas (plugins de LNReader y extensiones de novelas) y el lector de texto. Desactivado, las fuentes de novelas instaladas quedan ocultas.</string>
     <string name="beta_novel_reader_warning">El lector de novelas aún está en pruebas. Algunas fuentes pueden no cargar, y el texto de los capítulos, el diseño o el progreso de lectura pueden no comportarse como se espera.</string>
     <string name="beta_mangabaka">Catálogo MangaBaka</string>
-    <string name="beta_mangabaka_desc">Añade títulos y metadatos de MangaBaka a Inicio, Explorar y la búsqueda, la sección Para ti y el seguimiento opcional en MangaBaka. Desactivado, Tankobun usa solo AniList.</string>
+    <string name="beta_mangabaka_desc">Añade títulos y metadatos de MangaBaka a Inicio, Explorar y la búsqueda, la sección Para ti y el seguimiento opcional en MangaBaka. Desactivado, ReadY usa solo AniList.</string>
     <string name="beta_mangabaka_warning">La integración con MangaBaka aún está en pruebas. Inicio y Explorar pueden cargar más despacio, algunos títulos pueden mostrar detalles incompletos y la sincronización del seguimiento en MangaBaka puede fallar.</string>
     <string name="beta_cover_focus">Portadas encuadradas en los rostros</string>
     <string name="beta_cover_focus_desc">En Inicio, las portadas recortadas en banners y tarjetas siguen los rostros de los personajes en lugar del centro de la imagen.</string>
