@@ -5,6 +5,8 @@ import com.tankobun.app.state.ReaderChapterSegment
 import com.tankobun.core.model.ReaderPage
 import com.tankobun.core.model.SourceChapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReaderMotionUiTest {
@@ -29,6 +31,42 @@ class ReaderMotionUiTest {
         val velocity = zoomedWebtoonScrollVelocity(velocityY = -120_000f, scale = 3f)
 
         assertEquals(READER_MAX_FLING_VELOCITY_PX_PER_SECOND / 3f, velocity, 0.01f)
+    }
+
+    @Test
+    fun adjacentChapterTrackingWaitsForInitialChapterScrollRestoration() {
+        assertFalse(
+            shouldFollowAdjacentWebtoonChapter(
+                initialScrollDoneFor = null,
+                activeChapterUrl = "chapter-5",
+                visibleChapterUrl = "chapter-4",
+            ),
+        )
+        assertFalse(
+            shouldFollowAdjacentWebtoonChapter(
+                initialScrollDoneFor = "chapter-4",
+                activeChapterUrl = "chapter-5",
+                visibleChapterUrl = "chapter-4",
+            ),
+        )
+    }
+
+    @Test
+    fun adjacentChapterTrackingResumesAfterInitialChapterScrollRestoration() {
+        assertTrue(
+            shouldFollowAdjacentWebtoonChapter(
+                initialScrollDoneFor = "chapter-5",
+                activeChapterUrl = "chapter-5",
+                visibleChapterUrl = "chapter-6",
+            ),
+        )
+        assertFalse(
+            shouldFollowAdjacentWebtoonChapter(
+                initialScrollDoneFor = "chapter-5",
+                activeChapterUrl = "chapter-5",
+                visibleChapterUrl = "chapter-5",
+            ),
+        )
     }
 
     @Test
