@@ -8,7 +8,10 @@ import com.tankobun.core.model.AnilistScoreFormat
 import com.tankobun.core.model.AnilistStatItem
 import com.tankobun.core.model.AnilistTitleLanguage
 import com.tankobun.core.model.CatalogMode
+import com.tankobun.core.model.CatalogSearchFilters
+import com.tankobun.core.model.PublicationYears
 import com.tankobun.core.model.ReaderMode
+import com.tankobun.app.state.SavedBrowseFilter
 import com.tankobun.app.state.LocalReadingActivity
 import java.util.Base64
 import java.util.Locale
@@ -263,6 +266,64 @@ class SettingsStore(context: Context) {
         preferences.edit().putBoolean(KEY_BROWSE_SHOW_WHOLE_COVERS, enabled).apply()
     }
 
+    fun savedBrowseFilters(): List<SavedBrowseFilter> = runCatching {
+        val array = org.json.JSONArray(preferences.getString(KEY_SAVED_BROWSE_FILTERS, "[]").orEmpty())
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val yearsFrom = item.optionalInt("yearFrom")
+            val yearsTo = item.optionalInt("yearTo")
+            val years = if (yearsFrom == null && yearsTo == null) null else {
+                runCatching { PublicationYears(yearsFrom, yearsTo) }.getOrNull()
+            }
+            SavedBrowseFilter(
+                id = item.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null,
+                name = item.optString("name").trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null,
+                searchQuery = item.optString("searchQuery"),
+                genres = item.stringSet("genres"),
+                tags = item.stringSet("tags"),
+                selection = CatalogSearchFilters(
+                    formats = item.stringSet("formats"),
+                    statuses = item.stringSet("statuses"),
+                    countries = item.stringSet("countries"),
+                    years = years,
+                ),
+                staffName = item.optString("staffName").takeIf { it.isNotBlank() },
+                sort = item.optString("sort", "SEARCH_MATCH").ifBlank { "SEARCH_MATCH" },
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    fun saveSavedBrowseFilters(filters: List<SavedBrowseFilter>) {
+        val array = org.json.JSONArray()
+        filters.takeLast(30).forEach { filter ->
+            array.put(org.json.JSONObject().apply {
+                put("id", filter.id)
+                put("name", filter.name)
+                put("searchQuery", filter.searchQuery)
+                put("genres", org.json.JSONArray(filter.genres.sorted()))
+                put("tags", org.json.JSONArray(filter.tags.sorted()))
+                put("formats", org.json.JSONArray(filter.selection.formats.sorted()))
+                put("statuses", org.json.JSONArray(filter.selection.statuses.sorted()))
+                put("countries", org.json.JSONArray(filter.selection.countries.sorted()))
+                put("yearFrom", filter.selection.years?.from ?: org.json.JSONObject.NULL)
+                put("yearTo", filter.selection.years?.to ?: org.json.JSONObject.NULL)
+                put("staffName", filter.staffName ?: "")
+                put("sort", filter.sort)
+            })
+        }
+        preferences.edit().putString(KEY_SAVED_BROWSE_FILTERS, array.toString()).apply()
+    }
+
+    private fun org.json.JSONObject.optionalInt(key: String): Int? =
+        if (isNull(key)) null else optInt(key)
+
+    private fun org.json.JSONObject.stringSet(key: String): Set<String> =
+        optJSONArray(key)?.let { array ->
+            (0 until array.length()).mapNotNull { index ->
+                array.optString(index).trim().takeIf { it.isNotEmpty() }
+            }.toSet()
+        }.orEmpty()
+
     fun readerMode(): ReaderMode =
         preferences.getString(KEY_READER_MODE, null)
             ?.let { stored -> runCatching { ReaderMode.valueOf(stored) }.getOrNull() }
@@ -284,6 +345,40 @@ class SettingsStore(context: Context) {
 
     fun saveShowWebtoonChapterDividers(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_READER_WEBTOON_CHAPTER_DIVIDERS, enabled).apply()
+    }
+
+    fun readerDirection(): ReaderDirection =
+        preferences.getString(KEY_READER_DIRECTION, null)
+            ?.let { stored -> runCatching { ReaderDirection.valueOf(stored) }.getOrNull() }
+            ?: ReaderDirection.LEFT_TO_RIGHT
+
+    fun saveReaderDirection(direction: ReaderDirection) {
+        preferences.edit().putString(KEY_READER_DIRECTION, direction.name).apply()
+    }
+
+    fun readerBackground(): ReaderBackground =
+        preferences.getString(KEY_READER_BACKGROUND, null)
+            ?.let { stored -> runCatching { ReaderBackground.valueOf(stored) }.getOrNull() }
+            ?: ReaderBackground.BLACK
+
+    fun saveReaderBackground(background: ReaderBackground) {
+        preferences.edit().putString(KEY_READER_BACKGROUND, background.name).apply()
+    }
+
+    fun readerFitMode(): ReaderFitMode =
+        preferences.getString(KEY_READER_FIT_MODE, null)
+            ?.let { stored -> runCatching { ReaderFitMode.valueOf(stored) }.getOrNull() }
+            ?: ReaderFitMode.WIDTH
+
+    fun saveReaderFitMode(mode: ReaderFitMode) {
+        preferences.edit().putString(KEY_READER_FIT_MODE, mode.name).apply()
+    }
+
+    fun readerKeepScreenOn(): Boolean =
+        preferences.getBoolean(KEY_READER_KEEP_SCREEN_ON, true)
+
+    fun saveReaderKeepScreenOn(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_READER_KEEP_SCREEN_ON, enabled).apply()
     }
 
     fun readerScreenOrientation(): ReaderScreenOrientation =
@@ -759,6 +854,11 @@ class SettingsStore(context: Context) {
         const val KEY_READER_PAGE_GAP_LEVEL = "reader.page.gap.level"
         const val KEY_READER_WEBTOON_CHAPTER_DIVIDERS = "reader.webtoon.chapter.dividers"
         const val KEY_READER_SCREEN_ORIENTATION = "reader.screen.orientation"
+        const val KEY_READER_DIRECTION = "reader.direction"
+        const val KEY_READER_BACKGROUND = "reader.background"
+        const val KEY_READER_FIT_MODE = "reader.fit.mode"
+        const val KEY_READER_KEEP_SCREEN_ON = "reader.keep.screen.on"
+        const val KEY_SAVED_BROWSE_FILTERS = "browse.saved.filters"
         const val KEY_CHAPTER_LIST_STARTS_AT_FIRST = "chapters.list.starts.at.first"
         const val KEY_KEEP_NEXT_TEN_DOWNLOADS = "downloads.keep.next.ten"
         const val KEY_NEW_CHAPTER_CHECKS_ENABLED = "library.new.chapter.checks.enabled"
@@ -871,6 +971,24 @@ enum class ReaderScreenOrientation {
     SYSTEM,
     PORTRAIT,
     LANDSCAPE,
+}
+
+enum class ReaderDirection {
+    LEFT_TO_RIGHT,
+    RIGHT_TO_LEFT,
+}
+
+enum class ReaderBackground {
+    BLACK,
+    DARK,
+    GRAY,
+    SEPIA,
+    WHITE,
+}
+
+enum class ReaderFitMode {
+    WIDTH,
+    SCREEN,
 }
 
 enum class BackupSchedule {
