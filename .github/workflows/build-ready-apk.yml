@@ -55,7 +55,23 @@ jobs:
             "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
           echo "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_PATH"
 
+      - name: Run unit tests
+        env:
+          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
+        run: |
+          bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+
+      - name: Build release APK
+        env:
+          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
+        run: |
+          if [[ -z "$ANILIST_CLIENT_ID" ]]; then
+            echo "::warning title=Missing AniList client ID::The APK will build, but AniList login will not be configured."
+          fi
+          bash ./gradlew --no-daemon --stacktrace :app:assembleRelease
+
       - name: Restore and verify the permanent ReadY signing key
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.READY_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.READY_RELEASE_STORE_PASSWORD }}
@@ -82,22 +98,8 @@ jobs:
 
           echo "ReadY signing key restored and fingerprint verified." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run unit tests
-        env:
-          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
-        run: |
-          bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
-
-      - name: Build release APK
-        env:
-          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
-        run: |
-          if [[ -z "$ANILIST_CLIENT_ID" ]]; then
-            echo "::warning title=Missing AniList client ID::The APK will build, but AniList login will not be configured."
-          fi
-          bash ./gradlew --no-daemon --stacktrace :app:assembleRelease
-
       - name: Sign and verify APK
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/ready-release.p12
           STORE_PASSWORD: ${{ secrets.READY_RELEASE_STORE_PASSWORD }}
@@ -133,6 +135,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload installable ReadY APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v5
         with:
           name: ready-installable
