@@ -134,9 +134,6 @@ internal fun CatalogFilterDialog(
     var query by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf(selected.map { taxonomy.resolve(it)?.key ?: it }.toSet()) }
     var selectedOnly by remember { mutableStateOf(false) }
-    var expandedGroups by remember(allowed, expandAllByDefault) {
-        mutableStateOf(if (expandAllByDefault) categoryNames.toSet() else emptySet())
-    }
     // Resolve selected legacy names when the on-disk taxonomy finishes loading.
     LaunchedEffect(taxonomy, includeAdult) {
         draft = draft.map { taxonomy.resolve(it)?.key ?: it }
@@ -146,6 +143,9 @@ internal fun CatalogFilterDialog(
         options.filter { (includeAdult || !it.isAdult) && (!genresOnly || it.isGenre) }.distinctBy { it.key }
     }
     val categoryNames = remember(allowed) { allowed.map { it.filterCategory() }.distinct() }
+    var expandedGroups by remember(allowed, expandAllByDefault) {
+        mutableStateOf(if (expandAllByDefault) categoryNames.toSet() else emptySet())
+    }
     val genreNames = remember(allowed) { allowed.filter { it.isGenre }.map { it.name }.distinct() }
     val categoryLabels = categoryNames.associateWith { filterCategoryLabel(it) }
     val genreLabels = genreNames.associateWith { browseGenreLabel(it) }
