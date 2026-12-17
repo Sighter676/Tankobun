@@ -2,7 +2,7 @@
     <string name="msg_library_sync_incomplete">AniList 返回的书库不完整。已保留本地书库，请稍后重试同步。</string>
     <string name="settings_refresh_library_on_open">打开应用时更新书库</string>
     <string name="settings_refresh_library_on_open_desc">启动应用或离开应用至少两小时后返回时检查 AniList。复用缓存并遵守服务器请求限制。你可以随时手动同步。</string>
-    <string name="app_name">Tankobun</string>
+    <string name="app_name">ReadY</string>
 
     <string name="common_about">关于</string>
     <string name="common_active">已启用</string>
@@ -87,11 +87,11 @@
     <string name="settings_backups">备份</string>
     <string name="settings_sources">来源</string>
     <string name="settings_profile">个人资料</string>
-    <string name="settings_index_intro">按你的阅读、浏览和同步习惯调整 Tankobun。</string>
+    <string name="settings_index_intro">按你的阅读、浏览和同步习惯调整 ReadY。</string>
     <string name="settings_unofficial_notice">非官方应用。来源扩展和内容提供方均为第三方。</string>
     <string name="settings_profile_subtitle">管理账号显示、阅读统计和内容可见性。</string>
     <string name="settings_profile_local">本地个人资料</string>
-    <string name="settings_profile_local_name">Tankobun 读者</string>
+    <string name="settings_profile_local_name">ReadY 读者</string>
     <string name="settings_profile_signed_out">连接 AniList 后可显示头像、横幅和账号统计。</string>
     <string name="settings_nsfw_visible">显示 NSFW</string>
     <string name="settings_nsfw_hidden">隐藏 NSFW</string>
@@ -103,10 +103,10 @@
     <string name="settings_reader_subtitle">调整翻页、滚动和间距。</string>
     <string name="settings_anilist_subtitle">选择浏览目录并管理账号同步。</string>
     <string name="settings_custom_lists_subtitle">创建、重命名和删除漫画自定义列表。漫画仍会保留在正常状态列表中。</string>
-    <string name="settings_languages_subtitle">选择应用语言，以及 Tankobun 默认显示哪些来源语言。</string>
+    <string name="settings_languages_subtitle">选择应用语言，以及 ReadY 默认显示哪些来源语言。</string>
     <string name="settings_backups_subtitle">保存和还原你的漫画书架与应用设置。</string>
     <string name="settings_sources_subtitle">管理已安装的来源扩展和仓库条目。</string>
-    <string name="settings_about_subtitle">说明 Tankobun 是什么，以及不是什么。</string>
+    <string name="settings_about_subtitle">说明 ReadY 是什么，以及不是什么。</string>
     <string name="settings_downloads_subtitle">查看本地章节存储并移除已下载漫画。</string>
     <string name="settings_theme_section">主题</string>
     <string name="settings_theme_automatic">跟随系统深浅色</string>
@@ -482,7 +482,7 @@
     <string name="source_setup_description">添加扩展仓库以安装阅读源。</string>
     <string name="source_setup_action">添加阅读源</string>
     <string name="source_setup_help_title">如何添加阅读源</string>
-    <string name="source_setup_help_body">Tankobun 不提供阅读源或扩展仓库链接。你需要自行寻找兼容的扩展仓库。</string>
+    <string name="source_setup_help_body">ReadY 不提供阅读源或扩展仓库链接。你需要自行寻找兼容的扩展仓库。</string>
     <string name="source_setup_help_steps">1. 将仓库 URL 粘贴到“%1$s”中，然后点击“%2$s”。\n\n2. 从列表中安装一个阅读源。\n\n3. 返回此漫画并选择阅读源，即可查看章节。</string>
     <string name="source_setup_open_repository">打开扩展仓库</string>
     <string name="source_choose_to_read">选择一个来源来浏览和阅读。</string>
@@ -625,15 +625,15 @@
     <string name="backup_anilist_manga">AniList 漫画备份</string>
     <string name="backup_local_library">本地书架备份</string>
     <string name="backup_mal_xml">MyAnimeList XML</string>
-    <string name="backup_tankobun_json">Tankobun 书架 JSON</string>
+    <string name="backup_tankobun_json">ReadY 书架 JSON</string>
     <string name="backup_matched_count">%1$d / %2$d 已匹配</string>
-    <string name="backup_restore_desc">你可以从 AniList 网页导入页面还原此备份，也可以直接在 Tankobun 中还原。</string>
-    <string name="backup_local_restore_desc">在此设备上还原 Tankobun 本地书架备份。</string>
+    <string name="backup_restore_desc">你可以从 AniList 网页导入页面还原此备份，也可以直接在 ReadY 中还原。</string>
+    <string name="backup_local_restore_desc">在此设备上还原 ReadY 本地书架备份。</string>
     <string name="backup_sync_first">先同步</string>
     <string name="backup_save">保存备份</string>
     <string name="backup_restore">还原</string>
     <string name="backup_scheduled">计划备份</string>
-    <string name="backup_scheduled_desc">选择一个文件夹，Tankobun 会在其中保留带日期的书架备份。</string>
+    <string name="backup_scheduled_desc">选择一个文件夹，ReadY 会在其中保留带日期的书架备份。</string>
     <string name="backup_selected_folder">已选择文件夹</string>
     <string name="backup_choose_folder">选择文件夹</string>
     <string name="backup_change_folder">更改文件夹</string>
@@ -661,7 +661,7 @@
     <string name="backup_missing_mal">%1$d 部漫画有 MAL ID；%2$d 部没有 MAL 匹配但已包含。</string>
     <string name="backup_mal_matched_summary">%1$d / %2$d MAL 已匹配</string>
     <string name="backup_app_settings">应用设置备份</string>
-    <string name="backup_app_settings_json">Tankobun 设置 JSON</string>
+    <string name="backup_app_settings_json">ReadY 设置 JSON</string>
     <string name="backup_app_settings_desc">导出布局、阅读器、书架偏好、语言、来源筛选和已安装来源清单设置。</string>
     <string name="backup_save_settings">保存设置</string>
     <string name="backup_restore_settings">还原设置</string>
@@ -674,16 +674,16 @@
     <string name="about_anilist_website">AniList 网站</string>
     <string name="about_replay_tutorial">重播应用导览</string>
     <string name="about_summary">教程和说明</string>
-    <string name="about_project_title">关于 Tankobun</string>
+    <string name="about_project_title">关于 ReadY</string>
     <string name="about_updates">应用更新</string>
     <string name="about_check_updates">检查更新</string>
     <string name="about_update_checking">正在检查更新...</string>
-    <string name="about_update_not_checked">Tankobun 可以检查 GitHub Releases，以获取官方应用 APK 更新。</string>
-    <string name="about_update_current">Tankobun 已是最新版本。</string>
+    <string name="about_update_not_checked">ReadY 可以检查 GitHub Releases，以获取官方应用 APK 更新。</string>
+    <string name="about_update_current">ReadY 已是最新版本。</string>
     <string name="about_update_available">版本 %1$s 可用。</string>
     <string name="about_update_last_checked">上次检查：%1$s</string>
     <string name="about_update_size">下载大小：%1$s</string>
-    <string name="about_update_policy">更新只会下载 Tankobun 应用 APK 构建。它们不包含漫画内容、来源扩展、来源仓库或内容订阅源。</string>
+    <string name="about_update_policy">更新只会下载 ReadY 应用 APK 构建。它们不包含漫画内容、来源扩展、来源仓库或内容订阅源。</string>
     <string name="about_download_update">下载更新</string>
     <string name="about_downloading_update">正在下载更新...</string>
     <string name="about_open_release">打开发行说明</string>
@@ -730,10 +730,10 @@
     <string name="about_changelog_v41_genres">分类筛选现在与个人资料页共用分类专属图标，并为剧情分类换用了更清晰的图标。</string>
     <string name="about_changelog_v411_extension_validation">扩展包现在会先与仓库的身份和签名信息核对，再由 Android 打开安装器。</string>
     <string name="about_changelog_v412_install_compatibility">改进了 Android 安装兼容性，同时保持扩展发现与管理功能不变。</string>
-    <string name="about_unofficial">Tankobun 是独立阅读器，与 AniList、MangaBaka 或其他数据提供方无关联，也未获其背书。</string>
+    <string name="about_unofficial">ReadY 是独立阅读器，与 AniList、MangaBaka 或其他数据提供方无关联，也未获其背书。</string>
     <string name="about_anilist_thanks">感谢 AniList、MangaBaka 及其社区提供 API 和元数据，使此集成成为可能。</string>
-    <string name="about_anilist_data">AniList 是动画和漫画数据库、追踪与社交网站。它不托管、上传、分享、销售或提供漫画、章节或扫图。Tankobun 通过 AniList API 访问 AniList 元数据；账号同步使用用户授权。</string>
-    <string name="about_sources">来源和扩展均为第三方。Tankobun 只与兼容的扩展格式和用户本地配置配合使用。</string>
+    <string name="about_anilist_data">AniList 是动画和漫画数据库、追踪与社交网站。它不托管、上传、分享、销售或提供漫画、章节或扫图。ReadY 通过 AniList API 访问 AniList 元数据；账号同步使用用户授权。</string>
+    <string name="about_sources">来源和扩展均为第三方。ReadY 只与兼容的扩展格式和用户本地配置配合使用。</string>
 
     <string name="sources_empty_installed">未找到已安装的 Tachiyomi 兼容来源扩展。</string>
     <string name="sources_empty_installed_filter">没有已安装来源符合当前筛选条件。</string>
@@ -762,12 +762,12 @@
     <string name="cache_hours_ago">%1$d 小时前</string>
     <string name="cache_days_ago">%1$d 天前</string>
 
-    <string name="onboarding_welcome">欢迎使用 Tankobun</string>
+    <string name="onboarding_welcome">欢迎使用 ReadY</string>
     <string name="onboarding_step_count">第 %1$d 步，共 %2$d 步</string>
     <string name="onboarding_close_tutorial">关闭教程</string>
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_page_shelf_title">建立你的漫画书架</string>
-    <string name="onboarding_page_shelf_body">Tankobun 将你的 AniList 书架、浏览、阅读进度和下载集中在一处。</string>
+    <string name="onboarding_page_shelf_body">ReadY 将你的 AniList 书架、浏览、阅读进度和下载集中在一处。</string>
     <string name="onboarding_page_shelf_bullet_1">想同步列表和进度时，可以连接 AniList。</string>
     <string name="onboarding_page_shelf_bullet_2">即使尚未登录，也可以通过“浏览”发现漫画。</string>
     <string name="onboarding_page_extensions_title">添加来源扩展</string>
@@ -775,12 +775,12 @@
     <string name="onboarding_page_extensions_bullet_1">使用 设置 &gt; 来源 安装或管理扩展语言。</string>
     <string name="onboarding_page_extensions_bullet_2">只保留你真正想启用的来源。</string>
     <string name="onboarding_page_source_match_title">选择可阅读来源</string>
-    <string name="onboarding_page_source_match_body">打开漫画，点按“来源”，Tankobun 会检查已启用来源中可阅读的匹配项。</string>
+    <string name="onboarding_page_source_match_body">打开漫画，点按“来源”，ReadY 会检查已启用来源中可阅读的匹配项。</string>
     <string name="onboarding_page_source_match_bullet_1">如果来源较慢或缺少章节，可随时选择“更换”。</string>
     <string name="onboarding_page_source_match_bullet_2">有些来源需要直接 URL，也可能失败，但不会阻塞其他来源。</string>
     <string name="onboarding_page_track_title">使用 AniList 追踪</string>
     <string name="onboarding_page_track_body">连接 AniList 后，可同步漫画书架、更新状态和进度，并集中管理自定义列表。</string>
-    <string name="onboarding_page_track_bullet_1">AniList 登录会在浏览器中打开，并安全返回 Tankobun。</string>
+    <string name="onboarding_page_track_bullet_1">AniList 登录会在浏览器中打开，并安全返回 ReadY。</string>
     <string name="onboarding_page_track_bullet_2">手动编辑可在短暂停顿后自动保存。</string>
     <string name="onboarding_page_sources_title">选择来源</string>
     <string name="onboarding_page_sources_body">安装兼容来源扩展，然后在准备阅读章节时将漫画匹配到一个来源。</string>
@@ -795,7 +795,7 @@
     <string name="onboarding_page_customize_bullet_1">可从 设置 &gt; 关于 重播此教程。</string>
     <string name="onboarding_page_customize_bullet_2">需要可携带的 AniList/MAL 友好文件时，可导出备份。</string>
     <string name="onboarding_library_mode_title">选择你的书架</string>
-    <string name="onboarding_library_mode_body">选择 Tankobun 保存漫画书架的方式。</string>
+    <string name="onboarding_library_mode_body">选择 ReadY 保存漫画书架的方式。</string>
     <string name="onboarding_library_mode_local">本地书架</string>
     <string name="onboarding_library_mode_local_desc">在此设备上保存追踪、列表、评分、备注和进度。</string>
     <string name="onboarding_library_mode_anilist">AniList 同步</string>
@@ -830,7 +830,7 @@
     <string name="app_tour_profile_body">“个人资料”集中显示账号、阅读活动和统计。</string>
     <string name="app_tour_profile_point_1">需要账号同步时，可在这里连接 AniList。</string>
     <string name="app_tour_profile_point_2">查看阅读总量、最近活动和追踪偏好。</string>
-    <string name="app_tour_settings_title">按需调整 Tankobun</string>
+    <string name="app_tour_settings_title">按需调整 ReadY</string>
     <string name="app_tour_settings_body">外观、阅读器、下载、来源和备份都在这里。</string>
     <string name="app_tour_settings_point_1">随时微调主题与阅读体验。</string>
     <string name="app_tour_settings_point_2">管理来源扩展，并保留一份可迁移的设置备份。</string>
@@ -847,7 +847,7 @@
     <string name="anilist_score_5_stars">5 星制</string>
     <string name="anilist_score_3_smileys">3 表情制</string>
     <string name="anilist_merge_title">同步这个本地书架？</string>
-    <string name="anilist_merge_body">Tankobun 可以保留你的本地追踪值并上传到 AniList，然后导入仅存在于 AniList 的条目。你也可以直接使用 AniList 书架。</string>
+    <string name="anilist_merge_body">ReadY 可以保留你的本地追踪值并上传到 AniList，然后导入仅存在于 AniList 的条目。你也可以直接使用 AniList 书架。</string>
     <string name="anilist_merge_use_anilist">使用 AniList</string>
     <string name="anilist_merge_keep_local">合并本地</string>
 
@@ -860,16 +860,16 @@
     <string name="msg_ready_to_install_extension">%1$s 已准备好安装</string>
     <string name="msg_extension_download_failed">扩展下载失败</string>
     <string name="msg_extension_package_rejected">下载的文件与扩展仓库不匹配，因此未打开</string>
-    <string name="msg_allow_extension_install">允许 Tankobun 安装扩展，然后再次点按“安装”</string>
+    <string name="msg_allow_extension_install">允许 ReadY 安装扩展，然后再次点按“安装”</string>
     <string name="msg_app_update_manifest_not_configured">未配置应用更新清单</string>
     <string name="msg_checking_app_updates">正在检查应用更新</string>
-    <string name="msg_app_update_available">Tankobun %1$s 可用</string>
-    <string name="msg_app_update_current">Tankobun 已是最新版本</string>
+    <string name="msg_app_update_available">ReadY %1$s 可用</string>
+    <string name="msg_app_update_current">ReadY 已是最新版本</string>
     <string name="msg_app_update_check_failed">无法检查应用更新</string>
-    <string name="msg_downloading_app_update">正在下载 Tankobun %1$s</string>
-    <string name="msg_ready_to_install_app_update">Tankobun %1$s 已准备好安装</string>
+    <string name="msg_downloading_app_update">正在下载 ReadY %1$s</string>
+    <string name="msg_ready_to_install_app_update">ReadY %1$s 已准备好安装</string>
     <string name="msg_app_update_download_failed">无法下载应用更新</string>
-    <string name="msg_allow_app_update_install">允许 Tankobun 安装应用更新，然后再次点按“下载更新”</string>
+    <string name="msg_allow_app_update_install">允许 ReadY 安装应用更新，然后再次点按“下载更新”</string>
     <string name="msg_installer_returned_before_install">安装器返回时，%1$s 尚未安装</string>
     <string name="msg_updated_extension">已将 %1$s 更新到 v%2$s</string>
     <string name="msg_extension_still_old">%1$s 仍是 v%2$s；Android 未完成更新</string>
@@ -993,9 +993,9 @@
     <string name="reader_error_ssl_title">安全连接失败</string>
     <string name="reader_error_ssl_message">%1$s 无法建立安全连接。站点那边可能做了更改。</string>
     <string name="reader_error_protection_title">来源保护阻止了请求</string>
-    <string name="reader_error_protection_message">%1$s 要求浏览器检查，Tankobun 现在无法通过。请稍后重试或使用其他来源。</string>
+    <string name="reader_error_protection_message">%1$s 要求浏览器检查，ReadY 现在无法通过。请稍后重试或使用其他来源。</string>
     <string name="reader_error_generic_title">无法加载章节</string>
-    <string name="reader_error_generic_message">Tankobun 无法从 %1$s 打开此章节。该来源可能暂时离线，或此章节已不再可用。</string>
+    <string name="reader_error_generic_message">ReadY 无法从 %1$s 打开此章节。该来源可能暂时离线，或此章节已不再可用。</string>
     <string name="reader_error_this_source">此来源</string>
 
     <string name="source_picker_no_sources">请先启用或安装来源扩展</string>
@@ -1040,8 +1040,8 @@
     <string name="notification_new_chapters_text_single">%2$s 中的 %1$s</string>
     <string name="notification_new_chapters_text_multi">%1$s 更新了 %2$s</string>
 
-    <string name="recommendations_default_list_name">Tankobun 推荐</string>
-    <string name="recommendations_file_label">Tankobun 推荐</string>
+    <string name="recommendations_default_list_name">ReadY 推荐</string>
+    <string name="recommendations_file_label">ReadY 推荐</string>
     <string name="recommendations_share_chooser">分享推荐</string>
     <string name="recommendations_import_title">导入推荐</string>
     <string name="recommendations_import_desc">导入前先查看漫画元数据、推荐和可选短消息。</string>
@@ -1136,7 +1136,7 @@
     <string name="home_trending_empty">暂时无法加载热门漫画。</string>
     <string name="home_genres_empty">暂时无法加载分类热门。</string>
     <string name="sources_trust_title">信任此扩展？</string>
-    <string name="sources_trust_explanation">%1$s 将在 Tankobun 内运行代码，并可访问应用数据。请仅在信任作者时继续。</string>
+    <string name="sources_trust_explanation">%1$s 将在 ReadY 内运行代码，并可访问应用数据。请仅在信任作者时继续。</string>
     <string name="sources_trust_confirm">信任并启用</string>
     <string name="sources_trust_pending">已安装，等待确认信任。尚未加载扩展代码。</string>
     <string name="sources_trust_review">检查扩展</string>
@@ -1152,7 +1152,7 @@
     <string name="about_changelog_v42_chapters">每日章节检查仅包含“阅读中”的作品。打开漫画详情时会更新超过一天的章节列表，也可随时手动重新加载。</string>
     <string name="about_changelog_v42_security">加强扩展信任、备份与推荐导入、登录验证，以及防止待同步更改被发送到其他账号的保护。</string>
     <string name="about_changelog_v42_interface">优化书架导航和页面状态保留，所有新增界面消息均已翻译为四种支持的语言。</string>
-    <string name="about_update_obtainium">你不必在这里更新。Obtainium 等跟踪 GitHub 发行版的应用也可以从 github.com/Tankobun/Tankobun 安装新版本。</string>
+    <string name="about_update_obtainium">你不必在这里更新。Obtainium 等跟踪 GitHub 发行版的应用也可以从 github.com/ReadY/ReadY 安装新版本。</string>
     <string name="about_changelog_v43_signing">官方 APK 现由项目自行构建，并使用新密钥签名。从 4.2.2 或更早版本升级需要重新安装一次；之后的更新可正常安装，可在此处更新，也可使用 Obtainium 等应用。</string>
     <string name="about_changelog_v43_extensions">可管理多个扩展仓库，其名称和显示设置会保留在设置与备份中。新扩展存放在 Tankobun 内部，已安装的扩展可迁移进来，并可批量更新。</string>
     <string name="about_changelog_v43_translations">章节列表会显示扩展提供的翻译组信息，“翻译组”可优先选择首选翻译组，同时保留其他翻译组的章节。</string>
@@ -1190,11 +1190,11 @@
     <string name="about_mangabaka_website">MangaBaka 网站</string>
     <string name="about_catalog_credits">目录致谢与许可</string>
     <string name="about_mangabaka_data">MangaBaka 提供漫画元数据和作品发现。MangaBaka 原创数据采用 CC BY-NC-SA 4.0 许可。其他提供方的数据和图片仍受各自权利和条款约束。</string>
-    <string name="about_data_adaptations">Tankobun 会合并和格式化元数据以供显示。对 MangaBaka 原创数据的改编保留 CC BY-NC-SA 4.0 许可。感谢以下原始数据提供方：</string>
+    <string name="about_data_adaptations">ReadY 会合并和格式化元数据以供显示。对 MangaBaka 原创数据的改编保留 CC BY-NC-SA 4.0 许可。感谢以下原始数据提供方：</string>
     <string name="about_data_terms">数据条款</string>
     <string name="about_mangabaka_terms">MangaBaka 服务条款</string>
     <string name="about_mangabaka_privacy">MangaBaka 隐私政策</string>
-    <string name="about_code_license">Tankobun 代码采用 MIT 许可。此许可不涵盖目录数据、图片或第三方组件；这些内容适用各自的许可。</string>
+    <string name="about_code_license">ReadY 基于 Tankobun 开发，并采用 MIT 许可证发布。该许可证不涵盖目录数据、图片或第三方组件；这些内容适用各自的许可证。</string>
     <string name="about_third_party_notices">第三方声明</string>
     <string name="catalog_for_you_description">MangaBaka 根据你的阅读记录和评分推荐作品。</string>
     <string name="catalog_refresh_recommendations">刷新推荐</string>
@@ -1261,12 +1261,12 @@
     <string name="novel_justify" formatted="false">两端对齐</string>
     <string name="novel_keep_awake" formatted="false">保持屏幕常亮</string>
     <string name="about_novel_licenses">小说阅读器许可证</string>
-    <string name="about_novel_compatibility">小说来源兼容遵循 LNReader 和 NovelSource 社区 API。Tankobun 不包含来源、阅读内容或仓库地址。</string>
+    <string name="about_novel_compatibility">小说来源兼容遵循 LNReader 和 NovelSource 社区 API。ReadY 不包含来源、阅读内容或仓库地址。</string>
     <string name="novel_read_progress">本章 %1$d%%</string>
     <string name="novel_source_settings">%1$s 设置</string>
     <string name="novel_source_no_settings">此扩展没有其他设置。</string>
     <string name="novel_source_website">打开来源网站</string>
-    <string name="novel_source_website_hint">如有需要，请登录来源网站，然后点击完成返回 Tankobun。</string>
+    <string name="novel_source_website_hint">如有需要，请登录来源网站，然后点击完成返回 ReadY。</string>
     <string name="novel_source_save">保存</string>
     <string name="novel_source_reload">重新加载</string>
     <string name="novel_source_done">完成</string>
@@ -1278,14 +1278,14 @@
     <string name="extensions_updates_finishing_current">正在完成当前更新…</string>
     <string name="extensions_updates_finished">更新完成：成功 %1$d，失败 %2$d。</string>
     <string name="extensions_updates_stopped">更新已停止：成功 %1$d，失败 %2$d。</string>
-    <string name="sources_private_location">在 Tankobun 内</string>
-    <string name="sources_remove_private_cd">从 Tankobun 移除 %1$s</string>
+    <string name="sources_private_location">在 ReadY 内</string>
+    <string name="sources_remove_private_cd">从 ReadY 移除 %1$s</string>
     <string name="sources_remove_android_copy">管理 %1$s 的 Android 副本</string>
-    <string name="sources_migrate_cd">将 %1$s 迁移到 Tankobun</string>
-    <string name="sources_migrate_title">复制到 Tankobun</string>
+    <string name="sources_migrate_cd">将 %1$s 迁移到 ReadY</string>
+    <string name="sources_migrate_title">复制到 ReadY</string>
     <string name="sources_migrate_action">复制</string>
     <string name="sources_migrate_description">书库、进度和设置将保留。\n\n复制 %1$s 后，使用手机按钮移除 Android 中的 APK。其他阅读器可能仍需要它。</string>
-    <string name="sources_migrating">正在将扩展复制到 Tankobun…</string>
+    <string name="sources_migrating">正在将扩展复制到 ReadY…</string>
     <string name="sources_migrated">复制完成。使用手机按钮移除 Android 中的 APK。</string>
     <string name="sources_private_failed">复制失败。已保留现有扩展。</string>
     <string name="sources_private_removed">扩展已移除。书库、进度和设置已保留。</string>
@@ -1336,7 +1336,7 @@
     <string name="beta_novel_reader_desc">小说来源（LNReader 插件和小说扩展）以及文字阅读器。关闭时，已安装的小说来源会被隐藏。</string>
     <string name="beta_novel_reader_warning">小说阅读器仍在测试中。部分来源可能无法加载，章节文字、排版或阅读进度也可能出现异常。</string>
     <string name="beta_mangabaka">MangaBaka 目录</string>
-    <string name="beta_mangabaka_desc">在首页、浏览和搜索中加入 MangaBaka 的作品和元数据，并提供“为你推荐”和可选的 MangaBaka 追踪。关闭时，Tankobun 只使用 AniList。</string>
+    <string name="beta_mangabaka_desc">在首页、浏览和搜索中加入 MangaBaka 的作品和元数据，并提供“为你推荐”和可选的 MangaBaka 追踪。关闭时，ReadY 只使用 AniList。</string>
     <string name="beta_mangabaka_warning">MangaBaka 集成仍在测试中。首页和浏览可能加载较慢，部分作品的详情可能不完整，MangaBaka 追踪同步也可能失败。</string>
     <string name="beta_cover_focus">封面按人脸取景</string>
     <string name="beta_cover_focus_desc">在首页，被裁成横幅和卡片的封面会跟随角色的脸部，而不是图片中央。</string>
