@@ -1,4 +1,4 @@
-name: Release APK
+name: ReadY Release APK
 
 # Builds the official release APK and signs it with the key stored in the repository secrets.
 # It never creates a GitHub release: download the artifact, test it, then publish by hand.
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 60
     env:
       # SHA-256 of the release certificate. The workflow refuses any other key.
-      EXPECTED_CERT_SHA256: ${{ vars.TANKOBUN_RELEASE_CERT_SHA256 }}
+      EXPECTED_CERT_SHA256: ${{ vars.READY_RELEASE_CERT_SHA256 }}
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -67,14 +67,14 @@ jobs:
 
       - name: Check signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.TANKOBUN_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.TANKOBUN_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.TANKOBUN_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.TANKOBUN_RELEASE_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.READY_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.READY_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.READY_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.READY_RELEASE_KEY_PASSWORD }}
         run: |
           missing=()
-          [[ -n "$KEYSTORE_BASE64" ]] || missing+=(TANKOBUN_RELEASE_KEYSTORE_BASE64)
-          [[ -n "$STORE_PASSWORD" ]] || missing+=(TANKOBUN_RELEASE_STORE_PASSWORD)
+          [[ -n "$KEYSTORE_BASE64" ]] || missing+=(READY_RELEASE_KEYSTORE_BASE64)
+          [[ -n "$STORE_PASSWORD" ]] || missing+=(READY_RELEASE_STORE_PASSWORD)
           if (( ${#missing[@]} )); then
             echo "::error title=Missing secrets::Add these repository secrets: ${missing[*]}"
             exit 1
@@ -103,9 +103,9 @@ jobs:
 
       - name: Sign and verify APK
         env:
-          STORE_PASSWORD: ${{ secrets.TANKOBUN_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.TANKOBUN_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.TANKOBUN_RELEASE_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.READY_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.READY_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.READY_RELEASE_KEY_PASSWORD }}
           BUILD_REF: ${{ inputs.ref || github.head_ref }}
         run: |
           unsigned="app/build/outputs/apk/release/app-release-unsigned.apk"
@@ -113,7 +113,7 @@ jobs:
           version_name="$(sed -E "s/.*versionName='([^']*)'.*/\1/" <<<"$badging")"
           version_code="$(sed -E "s/.*versionCode='([^']*)'.*/\1/" <<<"$badging")"
           mkdir -p dist
-          signed="dist/tankobun-$version_name.apk"
+          signed="dist/ready-$version_name.apk"
           .release-signing/signing/sign-release-apk.sh sign "$unsigned" "$signed"
           sha256="$(sha256sum "$signed" | cut -d' ' -f1 | tr 'a-f' 'A-F')"
           size="$(stat -c %s "$signed")"
@@ -122,7 +122,7 @@ jobs:
             echo "SIGNED_APK=$signed"
           } >> "$GITHUB_ENV"
           {
-            echo "### tankobun-$version_name.apk"
+            echo "### ready-$version_name.apk"
             echo "| | |"
             echo "|---|---|"
             echo "| Ref | \`$BUILD_REF\` ($(git rev-parse --short HEAD)) |"
@@ -138,7 +138,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v5
         with:
-          name: tankobun-${{ env.VERSION_NAME }}
+          name: ready-${{ env.VERSION_NAME }}
           path: ${{ env.SIGNED_APK }}
           if-no-files-found: error
           retention-days: 14
