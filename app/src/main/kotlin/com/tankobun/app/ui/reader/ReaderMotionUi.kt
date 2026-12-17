@@ -200,12 +200,23 @@ internal fun rememberReaderMotionState(transformKey: String): ReaderMotionState 
  * Do not let a transient first-visible item activate an adjacent chapter while
  * the reader is still restoring the chapter the user explicitly opened.
  */
+internal fun shouldPersistWebtoonVisiblePosition(
+    initialScrollDoneFor: String?,
+    activeChapterUrl: String,
+    programmaticScrollSuppressed: Boolean,
+): Boolean =
+    initialScrollDoneFor == activeChapterUrl && !programmaticScrollSuppressed
+
 internal fun shouldFollowAdjacentWebtoonChapter(
     initialScrollDoneFor: String?,
     activeChapterUrl: String,
     visibleChapterUrl: String,
 ): Boolean =
-    initialScrollDoneFor == activeChapterUrl && visibleChapterUrl != activeChapterUrl
+    shouldPersistWebtoonVisiblePosition(
+        initialScrollDoneFor = initialScrollDoneFor,
+        activeChapterUrl = activeChapterUrl,
+        programmaticScrollSuppressed = false,
+    ) && visibleChapterUrl != activeChapterUrl
 
 internal fun webtoonReaderPageItems(
     previousSegment: ReaderChapterSegment?,

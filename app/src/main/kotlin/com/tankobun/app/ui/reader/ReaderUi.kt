@@ -472,8 +472,13 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                 .distinctUntilChanged()
                 .collect { position ->
                     val item = position?.item ?: return@collect
-                    if (!suppressWebtoonPositionUpdates) {
-                        webtoonInitialScrollDoneFor = chapter.url
+                    if (
+                        shouldPersistWebtoonVisiblePosition(
+                            initialScrollDoneFor = webtoonInitialScrollDoneFor,
+                            activeChapterUrl = chapter.url,
+                            programmaticScrollSuppressed = suppressWebtoonPositionUpdates,
+                        )
+                    ) {
                         if (!scrubberSeeking) {
                             scrubberValue = item.pageIndex.coerceIn(0, lastPageIndex).toFloat()
                         }

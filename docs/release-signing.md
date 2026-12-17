@@ -25,15 +25,13 @@ Back up the entire generated folder in at least two secure locations. GitHub doe
 | `READY_RELEASE_CERT_SHA256` | Variable | Pinned release certificate SHA-256 |
 | `ANILIST_CLIENT_ID` | Secret or variable | AniList API client ID |
 
-## Build a signed release
+## Build an installable APK
 
-1. Increase `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Open **Actions → ReadY Release APK → Run workflow**.
-3. Select the branch or tag to build.
-4. Download the signed `ready-<version>.apk` artifact and test it on a device.
-5. Publish the APK in a GitHub release only after it has been tested.
+The **Build ReadY APK** workflow runs unit tests, builds a non-debuggable release APK, signs it with the pinned ReadY key, and uploads the `ready-installable` artifact. The **ReadY Release APK** workflow uses the same signing identity for manually dispatched release builds. Both workflows are intended to produce APKs that can update one another.
 
-The workflow verifies the APK signature and certificate fingerprint before uploading the artifact. It does not publish a GitHub release automatically.
+Before publishing a new version, increase `versionCode` and update `versionName` in `app/build.gradle.kts`. The signing workflow verifies the APK certificate fingerprint before uploading the artifact; it never publishes a GitHub release automatically.
+
+**Important:** Never distribute the default `assembleDebug` APK. Its automatically generated debug key is not stable between GitHub-hosted runners and Android will reject it as an update. If you are switching a phone from an older APK signed with a different key, make one backup first and expect a one-time uninstall/reinstall. After that transition, use only APKs signed with the permanent ReadY key; future installs should update in place.
 
 ## In-app updates
 

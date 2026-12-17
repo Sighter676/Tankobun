@@ -460,6 +460,7 @@ internal fun SettingsDetailContent(
             subtitle = tankobunString(R.string.settings_reader_subtitle),
             modifier = modifier,
         ) {
+            SettingsGroupDivider(label = tankobunString(R.string.settings_reader_paging_group))
             Text(tankobunString(R.string.settings_reading_mode), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             FlowRowCompat {
                 TankobunChip(
@@ -493,56 +494,67 @@ internal fun SettingsDetailContent(
                     )
                 }
             }
+
+            SettingsGroupDivider(label = tankobunString(R.string.settings_reader_navigation_group))
+            Text(tankobunString(R.string.settings_reader_direction), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRowCompat {
+                ReaderDirection.entries.forEach { direction ->
+                    TankobunChip(
+                        selected = state.readerDirection == direction,
+                        onClick = { viewModel.setReaderDirection(direction) },
+                        label = {
+                            Text(tankobunString(
+                                if (direction == ReaderDirection.LEFT_TO_RIGHT) R.string.reader_direction_ltr
+                                else R.string.reader_direction_rtl,
+                            ))
+                        },
+                    )
+                }
+            }
+            Text(tankobunString(R.string.settings_reader_fit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRowCompat {
+                ReaderFitMode.entries.forEach { mode ->
+                    TankobunChip(
+                        selected = state.readerFitMode == mode,
+                        onClick = { viewModel.setReaderFitMode(mode) },
+                        label = {
+                            Text(tankobunString(
+                                if (mode == ReaderFitMode.WIDTH) R.string.reader_fit_width else R.string.reader_fit_screen,
+                            ))
+                        },
+                    )
+                }
+            }
+
+            SettingsGroupDivider(label = tankobunString(R.string.settings_reader_appearance_group))
+            Text(tankobunString(R.string.settings_reader_background), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRowCompat {
+                ReaderBackground.entries.forEach { background ->
+                    val labelRes = when (background) {
+                        ReaderBackground.BLACK -> R.string.reader_background_black
+                        ReaderBackground.DARK -> R.string.reader_background_dark
+                        ReaderBackground.GRAY -> R.string.reader_background_gray
+                        ReaderBackground.SEPIA -> R.string.reader_background_sepia
+                        ReaderBackground.WHITE -> R.string.reader_background_white
+                    }
+                    TankobunChip(
+                        selected = state.readerBackground == background,
+                        onClick = { viewModel.setReaderBackground(background) },
+                        label = { Text(tankobunString(labelRes)) },
+                    )
+                }
+            }
+
+            SettingsGroupDivider(label = tankobunString(R.string.settings_reader_behavior_group))
             SettingsToggleRow(
                 title = tankobunString(R.string.settings_webtoon_chapter_dividers),
                 subtitle = tankobunString(R.string.settings_webtoon_chapter_dividers_desc),
                 checked = state.showWebtoonChapterDividers,
                 onCheckedChange = viewModel::setShowWebtoonChapterDividers,
             )
-
-            Text("Page reading direction", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            FlowRowCompat {
-                ReaderDirection.entries.forEach { direction ->
-                    TankobunChip(
-                        selected = state.readerDirection == direction,
-                        onClick = { viewModel.setReaderDirection(direction) },
-                        label = { Text(if (direction == ReaderDirection.LEFT_TO_RIGHT) "Left to right" else "Right to left") },
-                    )
-                }
-            }
-            Text("Page fitting", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            FlowRowCompat {
-                ReaderFitMode.entries.forEach { mode ->
-                    TankobunChip(
-                        selected = state.readerFitMode == mode,
-                        onClick = { viewModel.setReaderFitMode(mode) },
-                        label = { Text(if (mode == ReaderFitMode.WIDTH) "Fit width" else "Fit screen") },
-                    )
-                }
-            }
-            Text("Reader background", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            FlowRowCompat {
-                ReaderBackground.entries.forEach { background ->
-                    TankobunChip(
-                        selected = state.readerBackground == background,
-                        onClick = { viewModel.setReaderBackground(background) },
-                        label = {
-                            Text(
-                                when (background) {
-                                    ReaderBackground.BLACK -> "Black"
-                                    ReaderBackground.DARK -> "Dark"
-                                    ReaderBackground.GRAY -> "Gray"
-                                    ReaderBackground.SEPIA -> "Sepia"
-                                    ReaderBackground.WHITE -> "White"
-                                },
-                            )
-                        },
-                    )
-                }
-            }
             SettingsToggleRow(
-                title = "Keep screen on",
-                subtitle = "Prevent the display from turning off while reading manga pages.",
+                title = tankobunString(R.string.settings_reader_keep_screen_on),
+                subtitle = tankobunString(R.string.settings_reader_keep_screen_on_desc),
                 checked = state.readerKeepScreenOn,
                 onCheckedChange = viewModel::setReaderKeepScreenOn,
             )

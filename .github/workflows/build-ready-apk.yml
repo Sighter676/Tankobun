@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ready-debug-${{ github.event_name }}-${{ inputs.ref || github.ref }}
+  group: ready-apk-${{ github.event_name }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -28,9 +28,9 @@ env:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Test and build signed ReadY APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -53,6 +53,34 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;$ANDROID_PLATFORM" \
             "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
+          echo "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_PATH"
+
+      - name: Restore and verify the permanent ReadY signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.READY_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.READY_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.READY_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.READY_RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.READY_RELEASE_CERT_SHA256 }}
+        run: |
+          missing=()
+          [[ -n "$KEYSTORE_BASE64" ]] || missing+=(READY_RELEASE_KEYSTORE_BASE64)
+          [[ -n "$STORE_PASSWORD" ]] || missing+=(READY_RELEASE_STORE_PASSWORD)
+          if (( ${#missing[@]} )); then
+            echo "::error title=Missing signing secrets::Add these repository secrets before building an installable APK: ${missing[*]}"
+            exit 1
+          fi
+
+          keystore="$RUNNER_TEMP/ready-release.p12"
+          (umask 077 && tr -d '\r\n ' <<<"$KEYSTORE_BASE64" | base64 --decode > "$keystore")
+          KEYSTORE_PATH="$keystore" \
+            STORE_PASSWORD="$STORE_PASSWORD" \
+            KEY_ALIAS="$KEY_ALIAS" \
+            KEY_PASSWORD="$KEY_PASSWORD" \
+            EXPECTED_CERT_SHA256="$EXPECTED_CERT_SHA256" \
+            signing/sign-release-apk.sh check-key >/dev/null
+
+          echo "ReadY signing key restored and fingerprint verified." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run unit tests
         env:
@@ -60,19 +88,58 @@ jobs:
         run: |
           bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
 
-      - name: Build debug APK
+      - name: Build release APK
         env:
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
         run: |
           if [[ -z "$ANILIST_CLIENT_ID" ]]; then
             echo "::warning title=Missing AniList client ID::The APK will build, but AniList login will not be configured."
           fi
-          bash ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          bash ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
-      - name: Upload ReadY APK
+      - name: Sign and verify APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/ready-release.p12
+          STORE_PASSWORD: ${{ secrets.READY_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.READY_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.READY_RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.READY_RELEASE_CERT_SHA256 }}
+          BUILD_REF: ${{ inputs.ref || github.ref }}
+        run: |
+          unsigned="app/build/outputs/apk/release/app-release-unsigned.apk"
+          badging="$(aapt2 dump badging "$unsigned" | head -n 1)"
+          version_name="$(sed -E "s/.*versionName='([^']*)'.*/\1/" <<<"$badging")"
+          version_code="$(sed -E "s/.*versionCode='([^']*)'.*/\1/" <<<"$badging")"
+
+          mkdir -p dist
+          signed="dist/ready-$version_name.apk"
+          signing/sign-release-apk.sh sign "$unsigned" "$signed"
+          sha256="$(sha256sum "$signed" | cut -d' ' -f1 | tr 'a-f' 'A-F')"
+          size="$(stat -c %s "$signed")"
+
+          {
+            echo "### ready-$version_name.apk"
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Ref | $BUILD_REF |"
+            echo "| Commit | $(git rev-parse --short HEAD) |"
+            echo "| versionName | $version_name |"
+            echo "| versionCode | $version_code |"
+            echo "| Size | $size bytes |"
+            echo "| SHA-256 | $sha256 |"
+            echo "| Signing | Pinned ReadY release certificate |"
+            echo
+            echo "This APK uses the permanent ReadY signing key and can update an existing ReadY installation signed with that key."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload installable ReadY APK
         uses: actions/upload-artifact@v5
         with:
-          name: ready-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ready-installable
+          path: dist/ready-*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ready-release.p12"

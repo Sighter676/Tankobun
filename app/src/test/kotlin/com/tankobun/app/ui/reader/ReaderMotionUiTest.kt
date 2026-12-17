@@ -35,6 +35,14 @@ class ReaderMotionUiTest {
     }
 
     @Test
+    fun visibleWebtoonPositionIsNotPersistedUntilRestorationCompletes() {
+        assertFalse(shouldPersistWebtoonVisiblePosition(null, "chapter-5", false))
+        assertFalse(shouldPersistWebtoonVisiblePosition("chapter-4", "chapter-5", false))
+        assertFalse(shouldPersistWebtoonVisiblePosition("chapter-5", "chapter-5", true))
+        assertTrue(shouldPersistWebtoonVisiblePosition("chapter-5", "chapter-5", false))
+    }
+
+    @Test
     fun adjacentChapterTrackingWaitsForInitialChapterScrollRestoration() {
         assertFalse(
             shouldFollowAdjacentWebtoonChapter(

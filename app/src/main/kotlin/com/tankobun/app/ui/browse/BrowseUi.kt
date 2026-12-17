@@ -596,7 +596,7 @@ internal fun BrowseFilterBar(
             }
             item {
                 BrowseFilterPill(
-                    label = "Saved",
+                    label = tankobunString(R.string.browse_saved_filters),
                     value = state.savedBrowseFilters.size.toString(),
                     selected = state.savedBrowseFilters.isNotEmpty(),
                     icon = TankobunIcons.CollectionsBookmark,
@@ -1019,7 +1019,7 @@ internal fun SavedBrowseFiltersDialog(
 ) {
     var name by remember { mutableStateOf("") }
     FilterDialogFrame(
-        title = "Saved filters",
+        title = tankobunString(R.string.browse_saved_filters_title),
         onDismiss = onDismiss,
         expanded = true,
         footer = {
@@ -1035,21 +1035,21 @@ internal fun SavedBrowseFiltersDialog(
                         onSave(name.trim())
                         name = ""
                     },
-                ) { Text("Save current") }
+                ) { Text(tankobunString(R.string.browse_saved_filter_save_current)) }
             }
         },
     ) {
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it },
+            onValueChange = { name = it.take(48) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Preset name") },
-            placeholder = { Text("e.g. Medieval fantasy") },
+            label = { Text(tankobunString(R.string.browse_saved_filter_name)) },
+            placeholder = { Text(tankobunString(R.string.browse_saved_filter_name_hint)) },
         )
         if (filters.isEmpty()) {
             Text(
-                "No saved filters yet. Configure Browse filters, give this preset a name, then save it.",
+                tankobunString(R.string.browse_saved_filters_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 18.dp),
@@ -1076,15 +1076,20 @@ internal fun SavedBrowseFiltersDialog(
                                     filter.selection.formats.size + filter.selection.statuses.size +
                                     filter.selection.countries.size + if (filter.selection.years != null) 1 else 0
                                 Text(
-                                    "$count filters" + filter.searchQuery.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                                    tankobunString(R.string.browse_saved_filter_count, count) +
+                                        filter.searchQuery.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            TextButton(onClick = { onApply(filter) }) { Text("Apply") }
-                            TextButton(onClick = { onDelete(filter.id) }) { Text("Delete") }
+                            TextButton(onClick = { onApply(filter) }) {
+                                Text(tankobunString(R.string.common_apply))
+                            }
+                            TextButton(onClick = { onDelete(filter.id) }) {
+                                Text(tankobunString(R.string.common_delete))
+                            }
                         }
                     }
                 }
