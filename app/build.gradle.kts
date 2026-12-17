@@ -27,14 +27,14 @@ fun configValue(propertyName: String, envName: String, defaultValue: String = ""
 fun buildConfigString(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
-val releaseStoreFile = signingValue("tankobunReleaseStoreFile", "TANKOBUN_RELEASE_STORE_FILE")
-val releaseStorePassword = signingValue("tankobunReleaseStorePassword", "TANKOBUN_RELEASE_STORE_PASSWORD")
-val releaseKeyAlias = signingValue("tankobunReleaseKeyAlias", "TANKOBUN_RELEASE_KEY_ALIAS")
-val releaseKeyPassword = signingValue("tankobunReleaseKeyPassword", "TANKOBUN_RELEASE_KEY_PASSWORD")
+val releaseStoreFile = signingValue("readyReleaseStoreFile", "READY_RELEASE_STORE_FILE")
+val releaseStorePassword = signingValue("readyReleaseStorePassword", "READY_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = signingValue("readyReleaseKeyAlias", "READY_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("readyReleaseKeyPassword", "READY_RELEASE_KEY_PASSWORD")
 val updateManifestUrl = configValue(
-    propertyName = "tankobunUpdateManifestUrl",
-    envName = "TANKOBUN_UPDATE_MANIFEST_URL",
-    defaultValue = "https://tankobun.github.io/Tankobun/updates.json",
+    propertyName = "readyUpdateManifestUrl",
+    envName = "READY_UPDATE_MANIFEST_URL",
+    defaultValue = "",
 )
 val hasReleaseSigning = listOf(
     releaseStoreFile,
@@ -80,16 +80,16 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.tankobun.app"
+        applicationId = "com.ready.reader"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 51
-        versionName = "4.3"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "com.tankobun.app.NovelCompatibilityInstrumentation"
 
         val clientId = configValue("anilistClientId", "ANILIST_CLIENT_ID")
         buildConfigField("String", "ANILIST_CLIENT_ID", "\"$clientId\"")
-        buildConfigField("String", "ANILIST_REDIRECT_URI", "\"tankobun://auth/anilist\"")
+        buildConfigField("String", "ANILIST_REDIRECT_URI", "\"ready://auth/anilist\"")
         buildConfigField("String", "UPDATE_MANIFEST_URL", buildConfigString(updateManifestUrl))
     }
 
