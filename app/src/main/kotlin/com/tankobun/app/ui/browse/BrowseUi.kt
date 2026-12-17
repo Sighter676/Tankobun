@@ -1108,6 +1108,7 @@ internal fun BrowseTagDialog(state: TankobunUiState, viewModel: MainViewModel, o
     CatalogFilterDialog(
         title = tankobunString(R.string.common_tags), taxonomy = state.catalogTaxonomy,
         options = state.catalogTaxonomy.tags, selected = state.browseTags, includeAdult = state.showNsfwContent,
+        expandAllByDefault = true,
         loading = state.catalogTaxonomyLoading, onRefresh = { viewModel.loadBrowseTags(force = true) },
         onApply = viewModel::applyBrowseTags, onDismiss = onDismiss,
     )
