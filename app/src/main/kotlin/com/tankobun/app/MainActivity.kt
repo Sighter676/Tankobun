@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
         val data = intent.data
-        if (data?.scheme == "tankobun") {
+        if (data?.scheme == "ready") {
             viewModel.handleOAuthRedirect(data.toString())
             return
         }
