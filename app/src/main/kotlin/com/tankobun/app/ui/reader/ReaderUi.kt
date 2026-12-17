@@ -397,8 +397,12 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
     LaunchedEffect(chapter.url, state.readerMode, webtoonPageItems) {
         if (state.readerMode == ReaderMode.WEBTOON) {
             snapshotFlow {
-                webtoonPageItems.getOrNull(webtoonListState.firstVisibleItemIndex - webtoonPageItemOffset)
-                    ?.let { it to webtoonListState.firstVisibleItemScrollOffset }
+                if (webtoonInitialScrollDoneFor != chapter.url) {
+                    null
+                } else {
+                    webtoonPageItems.getOrNull(webtoonListState.firstVisibleItemIndex - webtoonPageItemOffset)
+                        ?.let { it to webtoonListState.firstVisibleItemScrollOffset }
+                }
             }
                 .distinctUntilChanged()
                 .collect { visiblePage ->
