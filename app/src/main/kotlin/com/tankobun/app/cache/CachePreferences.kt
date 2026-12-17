@@ -15,6 +15,7 @@ data class CachePreferences(
     val prefetchUnmeteredOnly: Boolean = true,
     val imageLimitMiB: Int = CacheProfile.BALANCED.imageLimitMiB,
     val navigationRetentionDays: Int = CacheProfile.BALANCED.navigationRetentionDays,
+    val dataSaverMode: Boolean = false,
 ) {
     val imageLimitBytes: Long get() = imageLimitMiB * MIB
     val readerLimitBytes: Long get() = readerLimitMiB * MIB
@@ -22,8 +23,13 @@ data class CachePreferences(
         it.readerLimitMiB == readerLimitMiB && it.prefetchPages == prefetchPages && it.imageLimitMiB == imageLimitMiB && it.navigationRetentionDays == navigationRetentionDays
     }
 
+    /** Data saver stops speculative image requests. Explicit page and chapter loads still work. */
     fun allowsPrefetch(isMetered: Boolean): Boolean =
-        prefetchPages > 0 && (!prefetchUnmeteredOnly || !isMetered)
+        !dataSaverMode && prefetchPages > 0 && (!prefetchUnmeteredOnly || !isMetered)
+
+    /** Keep downloads gentle while data saver is enabled; otherwise retain the normal pool. */
+    val downloadPageConcurrency: Int
+        get() = if (dataSaverMode) 1 else 5
 
     fun normalized(): CachePreferences = copy(
         readerLimitMiB = readerLimitMiB.coerceIn(128, 32 * 1024),

@@ -490,6 +490,12 @@ private fun CachePreferencesControls(
     imageBytes: Long,
     onChange: (CachePreferences) -> Unit,
 ) {
+    SettingsToggleRow(
+        title = tankobunString(R.string.cache_data_saver_title),
+        subtitle = tankobunString(R.string.cache_data_saver_desc),
+        checked = preferences.dataSaverMode,
+        onCheckedChange = { onChange(preferences.copy(dataSaverMode = it)) },
+    )
     Text(tankobunString(R.string.cache_profile_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     FlowRowCompat {
         CacheProfile.entries.forEach { profile ->

@@ -1,6 +1,7 @@
 package com.tankobun.app
 
 import com.tankobun.app.logic.isChapterRead
+import com.tankobun.app.logic.browseTagSearchFilters
 
 import com.tankobun.core.model.supports
 
@@ -2290,7 +2291,7 @@ class MainViewModel(
         searchAniList()
     }
 
-    fun browseByTag(tag: String) {
+    fun browseByTag(tag: String, webtoonFocus: Boolean = false) {
         _state.update {
             it.copy(
                 searchQuery = "",
@@ -2301,7 +2302,7 @@ class MainViewModel(
                 browseResultsLoadingMore = false,
                 browseGenres = emptySet(),
                 browseTags = setOf(tag),
-                browseSelection = CatalogSearchFilters(),
+                browseSelection = browseTagSearchFilters(webtoonFocus),
                 browseStaffName = null,
                 browseSort = BROWSE_SORT_SEARCH_MATCH,
                 message = null,

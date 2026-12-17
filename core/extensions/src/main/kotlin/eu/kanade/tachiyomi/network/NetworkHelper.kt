@@ -72,6 +72,7 @@ class NetworkHelper {
                 .addInterceptor(SupportedEncodingInterceptor)
                 .addInterceptor(UserAgentInterceptor)
                 .addInterceptor(CloudflareInterceptor)
+                .addInterceptor(DataSaverInterceptor)
                 .addNetworkInterceptor(PoliteHostThrottleInterceptor())
 
         private fun sourceCache(): Cache? {
@@ -101,6 +102,49 @@ internal fun shouldReplaceHttpAgent(agent: String?): Boolean =
     agent.isNullOrBlank() ||
         agent == "Tankobun Android" ||
         agent.startsWith("Dalvik/", ignoreCase = true)
+
+
+/**
+ * Advisory image-request hints. The extension still constructs and signs the
+ * request itself; this interceptor only adds standard negotiation headers.
+ */
+internal fun dataSaverRequestHeaders(
+    enabled: Boolean,
+    imagePath: String,
+    acceptHeader: String?,
+): Map<String, String> {
+    if (!enabled) return emptyMap()
+    return buildMap {
+        put("Save-Data", "on")
+        val extension = imagePath.substringAfterLast('/', imagePath)
+            .substringAfterLast('.', "")
+            .lowercase()
+        if (
+            extension in setOf("jpg", "jpeg", "png", "webp", "gif", "bmp") &&
+            (acceptHeader.isNullOrBlank() || acceptHeader == "*/*")
+        ) {
+            put("Accept", "image/webp,image/*,*/*;q=0.8")
+        }
+    }
+}
+
+private object DataSaverInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val enabled = NetworkHelper.applicationContextOrNull()
+            ?.getSharedPreferences("tankobun_settings", Context.MODE_PRIVATE)
+            ?.getBoolean("cache.data.saver", false) == true
+        val hints = dataSaverRequestHeaders(
+            enabled = enabled,
+            imagePath = request.url.encodedPath,
+            acceptHeader = request.header("Accept"),
+        )
+        if (hints.isEmpty()) return chain.proceed(request)
+        val builder = request.newBuilder()
+        hints.forEach { (name, value) -> builder.header(name, value) }
+        return chain.proceed(builder.build())
+    }
+}
 
 private object SupportedEncodingInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {

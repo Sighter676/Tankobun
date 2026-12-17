@@ -22,6 +22,30 @@ class NetworkHelperTest {
     }
 
     @Test
+    fun dataSaverAddsAdvisoryHintsForImageRequests() {
+        assertTrue(dataSaverRequestHeaders(false, "/page.jpg", null).isEmpty())
+        assertEquals(
+            mapOf(
+                "Save-Data" to "on",
+                "Accept" to "image/webp,image/*,*/*;q=0.8",
+            ),
+            dataSaverRequestHeaders(true, "/chapter/page.jpg", "*/*"),
+        )
+        assertEquals(
+            mapOf("Save-Data" to "on"),
+            dataSaverRequestHeaders(true, "/image?id=123", null),
+        )
+    }
+
+    @Test
+    fun dataSaverPreservesAnExtensionSpecificAcceptHeader() {
+        assertEquals(
+            mapOf("Save-Data" to "on"),
+            dataSaverRequestHeaders(true, "/page.png", "image/png"),
+        )
+    }
+
+    @Test
     fun replacesNonBrowserDefaultUserAgents() {
         assertTrue(shouldReplaceHttpAgent(null))
         assertTrue(shouldReplaceHttpAgent(""))
@@ -47,6 +71,7 @@ class NetworkHelperTest {
         assertTrue("UserAgentInterceptor" in applicationInterceptors)
         assertTrue("UncaughtExceptionInterceptor" in applicationInterceptors)
         assertTrue("CloudflareInterceptor" in applicationInterceptors)
+        assertTrue("DataSaverInterceptor" in applicationInterceptors)
         assertFalse("IgnoreGzipInterceptor" in networkInterceptors)
         assertFalse("BrotliInterceptor" in networkInterceptors)
     }

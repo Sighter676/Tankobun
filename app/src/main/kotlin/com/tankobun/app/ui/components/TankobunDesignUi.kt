@@ -4,7 +4,9 @@ import com.tankobun.app.ui.icons.TankobunIcons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -552,14 +554,24 @@ internal fun TankobunClearFiltersChip(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TankobunTag(
     label: String,
     modifier: Modifier = Modifier,
     compact: Boolean = true,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    val clickableModifier = onClick?.let { modifier.clickable(onClick = it) } ?: modifier
+    val clickableModifier = if (onClick != null || onLongClick != null) {
+        modifier.combinedClickable(
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClick?.let { tankobunString(R.string.detail_tag_long_press_action) },
+        )
+    } else {
+        modifier
+    }
     Surface(
         modifier = clickableModifier,
         shape = LocalTankobunStyle.current.themeShapes.chip,

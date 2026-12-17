@@ -621,6 +621,9 @@
     <string name="cache_storage_reader_pages">Reader page cache</string>
     <string name="cache_storage_temporary">Temporary APK files</string>
     <string name="cache_profile_title">Cache profile</string>
+    <string name="cache_data_saver_title">Data saver for reading and downloads</string>
+    <string name="cache_data_saver_desc">Requests lighter image variants from compatible sources, stops automatic page prefetch, and downloads one page at a time. A source may ignore the image hints; manual chapters still download the pages supplied by that source.</string>
+    <string name="detail_tag_long_press_action">Browse Korean-origin titles with this tag, including webtoons</string>
     <string name="cache_profile_compact">Compact</string>
     <string name="cache_profile_balanced">Balanced</string>
     <string name="cache_profile_extensive">Extensive</string>

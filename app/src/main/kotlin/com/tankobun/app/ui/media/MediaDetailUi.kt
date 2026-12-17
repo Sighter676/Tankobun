@@ -351,6 +351,7 @@ internal fun MangaDetailScreen(
                             state = state,
                             media = media,
                             onTagClick = onBrowseTag,
+                            onTagLongClick = { tag -> viewModel.browseByTag(tag, webtoonFocus = true) },
                             onAuthorClick = onBrowseAuthor,
                             onCoverClick = { coverZoomOpen = true },
                             onAddToLibrary = viewModel::saveTracking,
@@ -641,6 +642,7 @@ internal fun MangaHeroSection(
     state: TankobunUiState,
     media: AnilistMedia,
     onTagClick: (String) -> Unit,
+    onTagLongClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
     onCoverClick: () -> Unit,
     onAddToLibrary: () -> Unit,
@@ -717,7 +719,12 @@ internal fun MangaHeroSection(
                 onTrackingStatusSelected = onTrackingStatusSelected,
                 onShareMedia = onShareMedia,
             )
-            MangaDescriptionAndTags(media = media, compact = compact, onTagClick = onTagClick)
+            MangaDescriptionAndTags(
+                media = media,
+                compact = compact,
+                onTagClick = onTagClick,
+                onTagLongClick = onTagLongClick,
+            )
         }
     }
 }
@@ -1307,6 +1314,7 @@ internal fun MangaDescriptionAndTags(
     media: AnilistMedia,
     compact: Boolean,
     onTagClick: (String) -> Unit,
+    onTagLongClick: (String) -> Unit,
 ) {
     val description = media.description.plainMediaDescription()
     val tags = media.tags.ifEmpty { media.genres }
@@ -1343,7 +1351,12 @@ internal fun MangaDescriptionAndTags(
         if (tags.isNotEmpty()) {
             FlowRowCompat {
                 tags.take(if (compact) 7 else 12).forEach { tag ->
-                    mangaTagPill(tag = tag, compact = compact, onClick = { onTagClick(tag) })
+                    mangaTagPill(
+                        tag = tag,
+                        compact = compact,
+                        onClick = { onTagClick(tag) },
+                        onLongClick = { onTagLongClick(tag) },
+                    )
                 }
             }
         }
@@ -1351,8 +1364,18 @@ internal fun MangaDescriptionAndTags(
 }
 
 @Composable
-internal fun mangaTagPill(tag: String, compact: Boolean, onClick: () -> Unit) {
-    TankobunTag(label = tag, compact = compact, onClick = onClick)
+internal fun mangaTagPill(
+    tag: String,
+    compact: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    TankobunTag(
+        label = tag,
+        compact = compact,
+        onClick = onClick,
+        onLongClick = onLongClick,
+    )
 }
 
 internal fun String?.plainMediaDescription(): String =

@@ -196,6 +196,7 @@ class AppContainer(application: Application) {
                 pageFetcher = sourcePageFetcher(source, chapter, job),
                 pageStorage = filePageStorage(),
                 stateStore = RoomDownloadStateStore(database.downloadDao()),
+                pageConcurrency = settingsStore.cachePreferences().downloadPageConcurrency,
             ).run(job)
         }
         return true

@@ -6,6 +6,18 @@ import org.junit.Test
 
 class BrowseTagFilterTest {
     @Test
+    fun longPressTagSearchCanFocusKoreanOriginWebtoons() {
+        assertEquals(
+            setOf("KR"),
+            com.tankobun.app.logic.browseTagSearchFilters(webtoonFocus = true).countries,
+        )
+        assertEquals(
+            emptySet<String>(),
+            com.tankobun.app.logic.browseTagSearchFilters(webtoonFocus = false).countries,
+        )
+    }
+
+    @Test
     fun visibleTagsIncludesAdultTagsAndSortsByName() {
         val tags = listOf(
             AnilistMediaTag(name = "Zombie", category = "Theme", isAdult = false),

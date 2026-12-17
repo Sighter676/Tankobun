@@ -54,6 +54,7 @@ class SettingsStore(context: Context) {
         prefetchUnmeteredOnly = preferences.getBoolean("cache.reader.prefetch.unmetered", true),
         imageLimitMiB = preferences.getInt("cache.images.limit.mib", 512),
         navigationRetentionDays = preferences.getInt("cache.navigation.retention.days", 30),
+        dataSaverMode = preferences.getBoolean("cache.data.saver", false),
     ).normalized()
 
     fun saveCachePreferences(value: CachePreferences) {
@@ -64,6 +65,7 @@ class SettingsStore(context: Context) {
             .putInt("cache.reader.limit.mib", normalized.readerLimitMiB)
             .putInt("cache.reader.prefetch.pages", normalized.prefetchPages)
             .putBoolean("cache.reader.prefetch.unmetered", normalized.prefetchUnmeteredOnly)
+            .putBoolean("cache.data.saver", normalized.dataSaverMode)
             .apply()
     }
 
