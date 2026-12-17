@@ -61,7 +61,7 @@ jobs:
           if [[ -z "$ANILIST_CLIENT_ID" ]]; then
             echo "::warning title=Missing AniList client ID::The APK will build, but AniList login will not be configured."
           fi
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          bash ./gradlew --no-daemon --stacktrace :app:assembleDebug
 
       - name: Upload ReadY APK
         uses: actions/upload-artifact@v5
