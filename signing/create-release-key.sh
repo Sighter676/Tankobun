@@ -23,7 +23,7 @@ while (( $# )); do
   shift
 done
 
-out_dir="${TANKOBUN_SIGNING_DIR:-$HOME/ready-signing/$(date +%Y-%m-%d)}"
+out_dir="${READY_SIGNING_DIR:-$HOME/ready-signing/$(date +%Y-%m-%d)}"
 keystore="$out_dir/ready-release.p12"
 [[ ! -e "$keystore" ]] || { echo "$keystore already exists; refusing to overwrite it." >&2; exit 1; }
 command -v keytool >/dev/null || { echo "keytool (Java 21) is required." >&2; exit 1; }
