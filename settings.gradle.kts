@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Tankobun"
+rootProject.name = "ReadY"
 
 include(":app")
 include(":core:model")
