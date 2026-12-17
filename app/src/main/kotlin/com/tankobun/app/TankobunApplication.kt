@@ -360,6 +360,6 @@ class AppContainer(application: Application) {
 }
 
 private fun tankobunAniListUserAgent(): String =
-    "Tankobun/${BuildConfig.VERSION_NAME} (Android; ${BuildConfig.APPLICATION_ID}; $TANKOBUN_GITHUB_URL)"
+    "ReadY/${BuildConfig.VERSION_NAME} (Android; ${BuildConfig.APPLICATION_ID}; $READY_GITHUB_URL)"
 
-private const val TANKOBUN_GITHUB_URL = "https://github.com/Tankobun/Tankobun"
+private const val READY_GITHUB_URL = "https://github.com/Sighter676/Tankobun"
