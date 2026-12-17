@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: ready-debug-${{ github.event_name }}-${{ inputs.ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   ANDROID_BUILD_TOOLS_VERSION: 36.0.0
@@ -49,7 +49,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;$ANDROID_PLATFORM" \
             "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
