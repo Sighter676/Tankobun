@@ -231,7 +231,7 @@ internal fun AboutSettingsScreen(
         modifier = modifier,
     ) {
         AboutIdentityContent(
-            onOpenGitHub = { uriHandler.openUri(TankobunGithubUrl) },
+            onOpenGitHub = { uriHandler.openUri("https://github.com/Sighter676/Tankobun") },
             onOpenAniList = { uriHandler.openUri(TankobunAniListUrl) },
             onOpenMangaBaka = { uriHandler.openUri(MANGA_BAKA_URL) },
             onReplayOnboarding = onReplayOnboarding,
@@ -267,7 +267,7 @@ private fun AboutIdentityContent(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Tankobun", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("ReadY", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     tankobunString(R.string.about_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,
