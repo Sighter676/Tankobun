@@ -499,6 +499,53 @@ internal fun SettingsDetailContent(
                 checked = state.showWebtoonChapterDividers,
                 onCheckedChange = viewModel::setShowWebtoonChapterDividers,
             )
+
+            Text("Page reading direction", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRowCompat {
+                ReaderDirection.entries.forEach { direction ->
+                    TankobunChip(
+                        selected = state.readerDirection == direction,
+                        onClick = { viewModel.setReaderDirection(direction) },
+                        label = { Text(if (direction == ReaderDirection.LEFT_TO_RIGHT) "Left to right" else "Right to left") },
+                    )
+                }
+            }
+            Text("Page fitting", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRowCompat {
+                ReaderFitMode.entries.forEach { mode ->
+                    TankobunChip(
+                        selected = state.readerFitMode == mode,
+                        onClick = { viewModel.setReaderFitMode(mode) },
+                        label = { Text(if (mode == ReaderFitMode.WIDTH) "Fit width" else "Fit screen") },
+                    )
+                }
+            }
+            Text("Reader background", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRowCompat {
+                ReaderBackground.entries.forEach { background ->
+                    TankobunChip(
+                        selected = state.readerBackground == background,
+                        onClick = { viewModel.setReaderBackground(background) },
+                        label = {
+                            Text(
+                                when (background) {
+                                    ReaderBackground.BLACK -> "Black"
+                                    ReaderBackground.DARK -> "Dark"
+                                    ReaderBackground.GRAY -> "Gray"
+                                    ReaderBackground.SEPIA -> "Sepia"
+                                    ReaderBackground.WHITE -> "White"
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+            SettingsToggleRow(
+                title = "Keep screen on",
+                subtitle = "Prevent the display from turning off while reading manga pages.",
+                checked = state.readerKeepScreenOn,
+                onCheckedChange = viewModel::setReaderKeepScreenOn,
+            )
         }
         SettingsRoute.DOWNLOADS -> DownloadsSettingsScreen(state, viewModel, modifier)
         SettingsRoute.CUSTOM_LISTS -> CustomListsSettingsScreen(state, viewModel, modifier)
