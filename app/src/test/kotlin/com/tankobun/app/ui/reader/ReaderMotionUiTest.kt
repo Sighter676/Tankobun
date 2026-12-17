@@ -72,18 +72,18 @@ class ReaderMotionUiTest {
 
     @Test
     fun leftToRightPageTapsAndSwipesUseExpectedNavigation() {
-        assertEquals(-1, pageTapNavigationDelta(fromLeftSide = true, ReaderDirection.LEFT_TO_RIGHT))
-        assertEquals(1, pageTapNavigationDelta(fromLeftSide = false, ReaderDirection.LEFT_TO_RIGHT))
-        assertEquals(1, horizontalPageSwipeDelta(movementX = -100f, ReaderDirection.LEFT_TO_RIGHT))
-        assertEquals(-1, horizontalPageSwipeDelta(movementX = 100f, ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(-1, pageTapNavigationDelta(fromLeftSide = true, direction = ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(1, pageTapNavigationDelta(fromLeftSide = false, direction = ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(1, horizontalPageSwipeDelta(movementX = -100f, direction = ReaderDirection.LEFT_TO_RIGHT))
+        assertEquals(-1, horizontalPageSwipeDelta(movementX = 100f, direction = ReaderDirection.LEFT_TO_RIGHT))
     }
 
     @Test
     fun rightToLeftPageTapsAndSwipesReverseNavigation() {
-        assertEquals(1, pageTapNavigationDelta(fromLeftSide = true, ReaderDirection.RIGHT_TO_LEFT))
-        assertEquals(-1, pageTapNavigationDelta(fromLeftSide = false, ReaderDirection.RIGHT_TO_LEFT))
-        assertEquals(-1, horizontalPageSwipeDelta(movementX = -100f, ReaderDirection.RIGHT_TO_LEFT))
-        assertEquals(1, horizontalPageSwipeDelta(movementX = 100f, ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(1, pageTapNavigationDelta(fromLeftSide = true, direction = ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(-1, pageTapNavigationDelta(fromLeftSide = false, direction = ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(-1, horizontalPageSwipeDelta(movementX = -100f, direction = ReaderDirection.RIGHT_TO_LEFT))
+        assertEquals(1, horizontalPageSwipeDelta(movementX = 100f, direction = ReaderDirection.RIGHT_TO_LEFT))
     }
 
     @Test
