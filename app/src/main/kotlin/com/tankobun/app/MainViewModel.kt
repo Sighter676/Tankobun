@@ -175,6 +175,7 @@ import java.security.SecureRandom
 import java.io.File
 import java.util.Base64
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 private data class ReaderPagePosition(
@@ -322,6 +323,7 @@ class MainViewModel(
             browseViewMode = container.settingsStore.browseViewMode(),
             browseCoverColumns = container.settingsStore.browseCoverColumns(),
             browseShowWholeCovers = container.settingsStore.browseShowWholeCovers(),
+            savedBrowseFilters = container.settingsStore.savedBrowseFilters(),
             browseAvailableTags = container.settingsStore.anilistTags(),
             catalogTaxonomy = com.tankobun.core.model.CatalogTaxonomy.merge(
                 container.settingsStore.anilistTags(), container.settingsStore.anilistGenres().ifEmpty { FALLBACK_HOME_GENRES }, emptyList(),
@@ -346,6 +348,10 @@ class MainViewModel(
             readerPageGapLevel = container.settingsStore.readerPageGapLevel(),
             showWebtoonChapterDividers = container.settingsStore.showWebtoonChapterDividers(),
             readerScreenOrientation = container.settingsStore.readerScreenOrientation(),
+            readerDirection = container.settingsStore.readerDirection(),
+            readerBackground = container.settingsStore.readerBackground(),
+            readerFitMode = container.settingsStore.readerFitMode(),
+            readerKeepScreenOn = container.settingsStore.readerKeepScreenOn(),
             chapterListStartsAtFirst = container.settingsStore.chapterListStartsAtFirst(),
             chapterGroupPreferences = container.settingsStore.chapterGroupPreferences(),
             keepNextTenDownloads = container.settingsStore.keepNextTenDownloads(),
@@ -2126,6 +2132,58 @@ class MainViewModel(
         searchAniList()
     }
 
+    fun saveCurrentBrowseFilter(name: String) {
+        val normalizedName = name.trim()
+        if (normalizedName.isBlank()) return
+        val snapshot = _state.value
+        if (!snapshot.hasBrowseQueryOrFilters()) return
+
+        val existing = snapshot.savedBrowseFilters.firstOrNull { it.name.equals(normalizedName, ignoreCase = true) }
+        val preset = com.tankobun.app.state.SavedBrowseFilter(
+            id = existing?.id ?: UUID.randomUUID().toString(),
+            name = normalizedName,
+            searchQuery = snapshot.searchQuery,
+            genres = snapshot.browseGenres,
+            tags = snapshot.browseTags,
+            selection = snapshot.browseSelection,
+            staffName = snapshot.browseStaffName,
+            sort = snapshot.browseSort,
+        )
+        val updated = (snapshot.savedBrowseFilters.filterNot { it.id == preset.id || it.name.equals(normalizedName, true) } + preset)
+            .takeLast(30)
+        container.settingsStore.saveSavedBrowseFilters(updated)
+        _state.update { it.copy(savedBrowseFilters = updated, message = null) }
+    }
+
+    fun applySavedBrowseFilter(filter: com.tankobun.app.state.SavedBrowseFilter) {
+        val saved = _state.value.savedBrowseFilters.firstOrNull { it.id == filter.id } ?: filter
+        browseBackStack = emptyList()
+        _state.update {
+            it.copy(
+                searchQuery = saved.searchQuery,
+                browseGenres = saved.genres,
+                browseTags = saved.tags,
+                browseSelection = saved.selection,
+                browseStaffName = saved.staffName,
+                browseSort = saved.sort,
+                searchResults = emptyList(),
+                browseSearched = false,
+                browseResultsPage = 0,
+                browseResultsHasMore = false,
+                browseResultsLoadingMore = false,
+                message = null,
+            )
+        }
+        committedBrowseCriteria = _state.value.toBrowseCriteria()
+        searchAniList(recordHistory = false)
+    }
+
+    fun deleteSavedBrowseFilter(id: String) {
+        val updated = _state.value.savedBrowseFilters.filterNot { it.id == id }
+        container.settingsStore.saveSavedBrowseFilters(updated)
+        _state.update { it.copy(savedBrowseFilters = updated) }
+    }
+
     fun resetBrowseFilters() {
         browseBackStack = emptyList()
         committedBrowseCriteria = BrowseCriteria()
@@ -2900,6 +2958,26 @@ class MainViewModel(
     fun setReaderScreenOrientation(orientation: ReaderScreenOrientation) {
         container.settingsStore.saveReaderScreenOrientation(orientation)
         _state.update { it.copy(readerScreenOrientation = orientation) }
+    }
+
+    fun setReaderDirection(direction: ReaderDirection) {
+        container.settingsStore.saveReaderDirection(direction)
+        _state.update { it.copy(readerDirection = direction) }
+    }
+
+    fun setReaderBackground(background: ReaderBackground) {
+        container.settingsStore.saveReaderBackground(background)
+        _state.update { it.copy(readerBackground = background) }
+    }
+
+    fun setReaderFitMode(mode: ReaderFitMode) {
+        container.settingsStore.saveReaderFitMode(mode)
+        _state.update { it.copy(readerFitMode = mode) }
+    }
+
+    fun setReaderKeepScreenOn(enabled: Boolean) {
+        container.settingsStore.saveReaderKeepScreenOn(enabled)
+        _state.update { it.copy(readerKeepScreenOn = enabled) }
     }
 
     fun setChapterGroupPreference(preference: com.tankobun.core.model.ChapterGroupPreference) {
