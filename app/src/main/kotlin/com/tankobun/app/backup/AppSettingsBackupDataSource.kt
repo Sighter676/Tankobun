@@ -101,6 +101,7 @@ internal class AppSettingsBackupDataSource(
             .put("readerCacheLimitMiB", snapshot.cachePreferences.readerLimitMiB)
             .put("readerPrefetchPages", snapshot.cachePreferences.prefetchPages)
             .put("readerPrefetchUnmeteredOnly", snapshot.cachePreferences.prefetchUnmeteredOnly)
+            .put("dataSaverMode", snapshot.cachePreferences.dataSaverMode)
             .put("themeMode", snapshot.themePreference.toLegacyThemeMode().name)
             .put("themeAutomatic", snapshot.themePreference.automatic)
             .put("themeArtDirection", snapshot.themePreference.direction.name)
@@ -212,6 +213,7 @@ internal class AppSettingsBackupDataSource(
             readerLimitMiB = settings.optIntOrNull("readerCacheLimitMiB") ?: cache.readerLimitMiB,
             prefetchPages = settings.optIntOrNull("readerPrefetchPages") ?: cache.prefetchPages,
             prefetchUnmeteredOnly = settings.optBooleanOrNull("readerPrefetchUnmeteredOnly") ?: cache.prefetchUnmeteredOnly,
+            dataSaverMode = settings.optBooleanOrNull("dataSaverMode") ?: cache.dataSaverMode,
         ))
         val direction = settings.enumOrNull<TankobunArtDirection>("themeArtDirection")
         val palette = settings.enumOrNull<TankobunPaletteId>("themePalette")
