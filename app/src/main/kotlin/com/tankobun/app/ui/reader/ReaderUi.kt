@@ -27,6 +27,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -102,6 +103,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -750,8 +752,11 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    shape = RoundedCornerShape(LocalTankobunStyle.current.radii.panel),
-                    color = LocalTankobunTokens.current.readerOverlay,
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xEC111A27),
+                    tonalElevation = 4.dp,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
@@ -796,8 +801,11 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    shape = RoundedCornerShape(LocalTankobunStyle.current.radii.panel),
-                    color = LocalTankobunTokens.current.readerOverlay,
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xEC111A27),
+                    tonalElevation = 4.dp,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -866,6 +874,11 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                                             goToReaderPage(targetIndex)
                                         },
                                         valueRange = 0f..lastPageIndex.toFloat(),
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = Color(0xFFFFB83E),
+                                            activeTrackColor = Color(0xFF00D7E8),
+                                            inactiveTrackColor = Color.White.copy(alpha = 0.20f),
+                                        ),
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 } else {
