@@ -54,6 +54,12 @@ jobs:
             "platforms;$ANDROID_PLATFORM" \
             "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
 
+      - name: Run unit tests
+        env:
+          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
+        run: |
+          bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+
       - name: Build debug APK
         env:
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
