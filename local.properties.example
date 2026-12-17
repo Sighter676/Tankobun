@@ -4,13 +4,13 @@ anilistClientId=
 
 # Optional: set these for signed release APK/AAB builds.
 # You can also provide the equivalent environment variables:
-# TANKOBUN_RELEASE_STORE_FILE, TANKOBUN_RELEASE_STORE_PASSWORD,
-# TANKOBUN_RELEASE_KEY_ALIAS, and TANKOBUN_RELEASE_KEY_PASSWORD.
-tankobunReleaseStoreFile=
-tankobunReleaseStorePassword=
-tankobunReleaseKeyAlias=
-tankobunReleaseKeyPassword=
+# READY_RELEASE_STORE_FILE, READY_RELEASE_STORE_PASSWORD,
+# READY_RELEASE_KEY_ALIAS, and READY_RELEASE_KEY_PASSWORD.
+readyReleaseStoreFile=
+readyReleaseStorePassword=
+readyReleaseKeyAlias=
+readyReleaseKeyPassword=
 
 # Optional: app update manifest used by Settings > About.
-# You can also provide TANKOBUN_UPDATE_MANIFEST_URL.
-tankobunUpdateManifestUrl=https://tankobun.github.io/Tankobun/updates.json
+# You can also provide READY_UPDATE_MANIFEST_URL.
+readyUpdateManifestUrl=
