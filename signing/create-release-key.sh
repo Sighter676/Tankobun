@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Creates the Tankobun release key on this computer and, optionally, stores it in the
+# Creates the ReadY release key on this computer and, optionally, stores it in the
 # GitHub repository secrets used by the Release APK workflow.
 #
 #   signing/create-release-key.sh [--set-secrets]
 #
 #   --set-secrets   Save the keystore, password, alias and certificate fingerprint to GitHub
-#                   with the gh CLI (repository: $TANKOBUN_REPO, default Tankobun/Tankobun).
+#                   with the gh CLI (repository: $READY_REPO, default Sighter676/Tankobun).
 #
 # The private key never leaves this computer except through the gh upload. GitHub secrets
 # cannot be read back, so keep the output folder in at least two safe places.
 set -euo pipefail
 
-repo="${TANKOBUN_REPO:-Tankobun/Tankobun}"
-alias_name="tankobun-release"
+repo="${READY_REPO:-Sighter676/Tankobun}"
+alias_name="ready-release"
 set_secrets=false
 while (( $# )); do
   case "$1" in
@@ -23,8 +23,8 @@ while (( $# )); do
   shift
 done
 
-out_dir="${TANKOBUN_SIGNING_DIR:-$HOME/tankobun-signing/$(date +%Y-%m-%d)}"
-keystore="$out_dir/tankobun-release.p12"
+out_dir="${TANKOBUN_SIGNING_DIR:-$HOME/ready-signing/$(date +%Y-%m-%d)}"
+keystore="$out_dir/ready-release.p12"
 [[ ! -e "$keystore" ]] || { echo "$keystore already exists; refusing to overwrite it." >&2; exit 1; }
 command -v keytool >/dev/null || { echo "keytool (Java 21) is required." >&2; exit 1; }
 if $set_secrets; then
@@ -40,13 +40,13 @@ printf '%s' "$STORE_PASSWORD" > "$out_dir/store-password.txt"
 
 keytool -J-Duser.language=en -genkeypair -storetype PKCS12 -keystore "$keystore" \
   -storepass:env STORE_PASSWORD -keypass:env STORE_PASSWORD -alias "$alias_name" \
-  -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=Tankobun, O=Tankobun" >/dev/null
+  -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=ReadY, O=ReadY" >/dev/null
 cert_sha256="$(keytool -J-Duser.language=en -exportcert -keystore "$keystore" \
   -storepass:env STORE_PASSWORD -alias "$alias_name" 2>/dev/null | sha256sum | cut -d' ' -f1)"
 
 cat > "$out_dir/README.txt" <<EOF
-Tankobun release key, created $(date -u +%Y-%m-%dT%H:%MZ)
-Keystore: tankobun-release.p12 (PKCS12)
+ReadY release key, created $(date -u +%Y-%m-%dT%H:%MZ)
+Keystore: ready-release.p12 (PKCS12)
 Alias: $alias_name
 Password: store-password.txt (key password is the same)
 Certificate SHA-256: $cert_sha256
@@ -56,12 +56,12 @@ so this folder is the only copy: keep it in a password manager and on a second d
 EOF
 
 if $set_secrets; then
-  base64 < "$keystore" | tr -d '\n' | gh secret set TANKOBUN_RELEASE_KEYSTORE_BASE64 -R "$repo"
-  printf '%s' "$STORE_PASSWORD" | gh secret set TANKOBUN_RELEASE_STORE_PASSWORD -R "$repo"
-  printf '%s' "$STORE_PASSWORD" | gh secret set TANKOBUN_RELEASE_KEY_PASSWORD -R "$repo"
-  gh secret set TANKOBUN_RELEASE_KEY_ALIAS -R "$repo" --body "$alias_name"
-  gh variable set TANKOBUN_RELEASE_CERT_SHA256 -R "$repo" --body "$cert_sha256"
-  echo "Saved the signing secrets and the TANKOBUN_RELEASE_CERT_SHA256 variable to $repo."
+  base64 < "$keystore" | tr -d '\n' | gh secret set READY_RELEASE_KEYSTORE_BASE64 -R "$repo"
+  printf '%s' "$STORE_PASSWORD" | gh secret set READY_RELEASE_STORE_PASSWORD -R "$repo"
+  printf '%s' "$STORE_PASSWORD" | gh secret set READY_RELEASE_KEY_PASSWORD -R "$repo"
+  gh secret set READY_RELEASE_KEY_ALIAS -R "$repo" --body "$alias_name"
+  gh variable set READY_RELEASE_CERT_SHA256 -R "$repo" --body "$cert_sha256"
+  echo "Saved the signing secrets and the READY_RELEASE_CERT_SHA256 variable to $repo."
   names="$(gh secret list -R "$repo"; gh variable list -R "$repo")"
   grep -q '^ANILIST_CLIENT_ID\b' <<<"$names" ||
     echo "Also add the AniList client id: gh secret set ANILIST_CLIENT_ID -R $repo"
@@ -78,9 +78,9 @@ EOF
 if ! $set_secrets; then
   cat <<EOF
 To save it in GitHub later:
-  base64 < "$keystore" | tr -d '\n' | gh secret set TANKOBUN_RELEASE_KEYSTORE_BASE64 -R $repo
-  gh secret set TANKOBUN_RELEASE_STORE_PASSWORD -R $repo < "$out_dir/store-password.txt"
-  gh secret set TANKOBUN_RELEASE_KEY_ALIAS -R $repo --body $alias_name
-  gh variable set TANKOBUN_RELEASE_CERT_SHA256 -R $repo --body $cert_sha256
+  base64 < "$keystore" | tr -d '\n' | gh secret set READY_RELEASE_KEYSTORE_BASE64 -R $repo
+  gh secret set READY_RELEASE_STORE_PASSWORD -R $repo < "$out_dir/store-password.txt"
+  gh secret set READY_RELEASE_KEY_ALIAS -R $repo --body $alias_name
+  gh variable set READY_RELEASE_CERT_SHA256 -R $repo --body $cert_sha256
 EOF
 fi
