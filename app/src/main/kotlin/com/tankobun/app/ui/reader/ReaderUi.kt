@@ -506,7 +506,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
             .fillMaxSize()
             .background(state.readerBackground.readerCanvasColor())
             .padding(start = cutoutStartPadding, end = cutoutEndPadding)
-            .pointerInput(transformKey, controlsVisible, readerScale, currentPagedPageAspectRatio, pagedPagePaddingPx) {
+            .pointerInput(transformKey, controlsVisible, readerScale, currentPagedPageAspectRatio, pagedPagePaddingPx, state.readerDirection, state.readerFitMode) {
                 detectTapGestures(
                     onDoubleTap = { tapOffset ->
                         val nextScale = if (readerScale > 1.05f) 1f else 2.5f
@@ -636,7 +636,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                             model = { retryAttempt -> readerImageRequest(state, item.chapter, item.page, retryAttempt) },
                             contentDescription = item.chapter.name,
                             modifier = Modifier.fillMaxWidth(),
-                            contentScale = if (state.readerFitMode == ReaderFitMode.SCREEN) ContentScale.Fit else ContentScale.FillWidth,
+                            contentScale = ContentScale.FillWidth,
                             stabilizeAspectRatio = true,
                             placeholderAspectRatio = webtoonPageAspectRatios[aspectKey]
                                 ?: item.page.readerPageAspectRatio()
@@ -667,7 +667,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(transformKey, currentPagedPageAspectRatio, pagedPagePaddingPx) {
+                    .pointerInput(transformKey, currentPagedPageAspectRatio, pagedPagePaddingPx, state.readerDirection, state.readerFitMode) {
                         detectReaderTransformGestures(
                             scaleProvider = { readerMotion.scale },
                             panAxis = ReaderPanAxis.BOTH,
@@ -755,7 +755,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(pagedPagePadding),
-                            contentScale = ContentScale.FillWidth,
+                            contentScale = if (state.readerFitMode == ReaderFitMode.SCREEN) ContentScale.Fit else ContentScale.FillWidth,
                             fillViewportWhileLoading = currentPagedPageAspectRatio == null,
                             onImageAspectRatio = { aspectRatio ->
                                 if (currentPagedPageMetadataAspectRatio == null) {
