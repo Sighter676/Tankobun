@@ -9,6 +9,9 @@ import com.tankobun.app.LibraryMode
 import com.tankobun.app.MediaViewMode
 import com.tankobun.app.AppLanguage
 import com.tankobun.app.ReaderScreenOrientation
+import com.tankobun.app.ReaderDirection
+import com.tankobun.app.ReaderBackground
+import com.tankobun.app.ReaderFitMode
 import com.tankobun.app.TankobunThemePreference
 import com.tankobun.app.defaultSourceLanguages
 import com.tankobun.app.logic.BROWSE_SORT_SEARCH_MATCH
@@ -109,6 +112,7 @@ data class TankobunUiState(
     val browseSelection: com.tankobun.core.model.CatalogSearchFilters = com.tankobun.core.model.CatalogSearchFilters(),
     val browseStaffName: String? = null,
     val browseSort: String = BROWSE_SORT_SEARCH_MATCH,
+    val savedBrowseFilters: List<SavedBrowseFilter> = emptyList(),
     val browseTrending: List<AnilistMedia> = emptyList(),
     val browsePopular: List<AnilistMedia> = emptyList(),
     val browsePopularManhwa: List<AnilistMedia> = emptyList(),
@@ -217,6 +221,10 @@ data class TankobunUiState(
     val readerPageGapLevel: Int = 0,
     val showWebtoonChapterDividers: Boolean = false,
     val readerScreenOrientation: ReaderScreenOrientation = ReaderScreenOrientation.SYSTEM,
+    val readerDirection: ReaderDirection = ReaderDirection.LEFT_TO_RIGHT,
+    val readerBackground: ReaderBackground = ReaderBackground.BLACK,
+    val readerFitMode: ReaderFitMode = ReaderFitMode.WIDTH,
+    val readerKeepScreenOn: Boolean = true,
     val busy: Boolean = false,
     val message: String? = null,
 ) {
