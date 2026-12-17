@@ -1021,6 +1021,7 @@ internal fun SavedBrowseFiltersDialog(
     FilterDialogFrame(
         title = "Saved filters",
         onDismiss = onDismiss,
+        expanded = true,
         footer = {
             Row(
                 Modifier.fillMaxWidth(),
