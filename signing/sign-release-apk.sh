@@ -73,7 +73,7 @@ check_key() {
   alias="$(resolve_alias)"
   digest="$(cert_sha256 "$alias")"
   [[ -n "$EXPECTED_CERT_SHA256" ]] ||
-    error "The release certificate is not pinned. The keystore certificate is $digest; save it as the TANKOBUN_RELEASE_CERT_SHA256 repository variable if this is the release key."
+    error "The release certificate is not pinned. The keystore certificate is $digest; save it as the READY_RELEASE_CERT_SHA256 repository variable if this is the release key."
   [[ "$digest" == "$EXPECTED_CERT_SHA256" ]] ||
     error "The keystore certificate ($digest) is not the release certificate ($EXPECTED_CERT_SHA256)."
   echo "Keystore holds the release key (alias '$alias', SHA-256 $digest)." >&2
