@@ -10,7 +10,7 @@ on:
       ref:
         description: Branch, tag or commit to build
         required: true
-        default: main
+        default: ready-rebrand
   pull_request:
     paths:
       - .github/workflows/release-apk.yml
