@@ -115,6 +115,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -236,6 +237,14 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
         return
     }
     var controlsVisible by remember { mutableStateOf(false) }
+    val readerView = LocalView.current
+    DisposableEffect(readerView) {
+        val previousKeepScreenOn = readerView.keepScreenOn
+        onDispose { readerView.keepScreenOn = previousKeepScreenOn }
+    }
+    SideEffect {
+        readerView.keepScreenOn = state.readerKeepScreenOn
+    }
     val transformKey = if (state.readerMode == ReaderMode.WEBTOON) {
         "${state.selectedMedia?.id}:${state.selectedSourceId}:webtoon"
     } else {
@@ -255,12 +264,16 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
         ?.readerPageAspectRatio()
     val currentPagedPageAspectRatio = currentPagedPageMetadataAspectRatio ?: loadedPagedPageAspectRatio
     fun pagedFrameHeight(width: Float, height: Float): Float =
-        pagedFitWidthFrameHeight(
-            pageAspectRatio = currentPagedPageAspectRatio,
-            viewportWidth = width,
-            viewportHeight = height,
-            paddingPx = pagedPagePaddingPx,
-        )
+        if (state.readerFitMode == ReaderFitMode.SCREEN) {
+            height
+        } else {
+            pagedFitWidthFrameHeight(
+                pageAspectRatio = currentPagedPageAspectRatio,
+                viewportWidth = width,
+                viewportHeight = height,
+                paddingPx = pagedPagePaddingPx,
+            )
+        }
     val webtoonListState = rememberLazyListState(
         cacheWindow = LazyLayoutCacheWindow(
             ahead = WEBTOON_READER_CACHE_AHEAD_DP.dp,
@@ -491,7 +504,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(state.readerBackground.readerCanvasColor())
             .padding(start = cutoutStartPadding, end = cutoutEndPadding)
             .pointerInput(transformKey, controlsVisible, readerScale, currentPagedPageAspectRatio, pagedPagePaddingPx) {
                 detectTapGestures(
@@ -526,11 +539,15 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                             !controlsVisible &&
                                 readerScale <= 1.05f &&
                                 state.readerMode == ReaderMode.PAGED &&
-                                offset.x < previousZoneEndX -> viewModel.moveReaderPage(-1)
+                                offset.x < previousZoneEndX -> viewModel.moveReaderPage(
+                                    pageTapNavigationDelta(fromLeftSide = true, direction = state.readerDirection),
+                                )
                             !controlsVisible &&
                                 readerScale <= 1.05f &&
                                 state.readerMode == ReaderMode.PAGED &&
-                                offset.x > nextZoneStartX -> viewModel.moveReaderPage(1)
+                                offset.x > nextZoneStartX -> viewModel.moveReaderPage(
+                                    pageTapNavigationDelta(fromLeftSide = false, direction = state.readerDirection),
+                                )
                         }
                     },
                 )
@@ -619,7 +636,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                             model = { retryAttempt -> readerImageRequest(state, item.chapter, item.page, retryAttempt) },
                             contentDescription = item.chapter.name,
                             modifier = Modifier.fillMaxWidth(),
-                            contentScale = ContentScale.FillWidth,
+                            contentScale = if (state.readerFitMode == ReaderFitMode.SCREEN) ContentScale.Fit else ContentScale.FillWidth,
                             stabilizeAspectRatio = true,
                             placeholderAspectRatio = webtoonPageAspectRatios[aspectKey]
                                 ?: item.page.readerPageAspectRatio()
@@ -683,7 +700,9 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                                     abs(velocity.x) > abs(velocity.y) * PAGED_READER_SWIPE_AXIS_RATIO
                                 if (horizontalDrag || horizontalFling) {
                                     val directionSignal = if (horizontalFling) velocity.x else drag.x
-                                    moveReaderPageFromControls(if (directionSignal < 0f) 1 else -1)
+                                    moveReaderPageFromControls(
+                                        horizontalPageSwipeDelta(directionSignal, state.readerDirection),
+                                    )
                                 }
                             },
                         ) { centroid, pan, zoom ->
@@ -709,12 +728,16 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val pageFrameHeight = pagedFitWidthFrameHeight(
-                        pageAspectRatio = currentPagedPageAspectRatio,
-                        viewportWidth = maxWidth,
-                        viewportHeight = maxHeight,
-                        padding = pagedPagePadding,
-                    )
+                    val pageFrameHeight = if (state.readerFitMode == ReaderFitMode.SCREEN) {
+                        maxHeight
+                    } else {
+                        pagedFitWidthFrameHeight(
+                            pageAspectRatio = currentPagedPageAspectRatio,
+                            viewportWidth = maxWidth,
+                            viewportHeight = maxHeight,
+                            padding = pagedPagePadding,
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1445,6 +1468,14 @@ internal fun WebtoonChapterDivider(chapterName: String) {
                 .background(Color.White.copy(alpha = 0.18f)),
         )
     }
+}
+
+private fun ReaderBackground.readerCanvasColor(): Color = when (this) {
+    ReaderBackground.BLACK -> Color.Black
+    ReaderBackground.DARK -> Color(0xFF111820)
+    ReaderBackground.GRAY -> Color(0xFF55585D)
+    ReaderBackground.SEPIA -> Color(0xFFE9DCC4)
+    ReaderBackground.WHITE -> Color.White
 }
 
 internal fun readerPageGap(level: Int): Dp = when (level) {
