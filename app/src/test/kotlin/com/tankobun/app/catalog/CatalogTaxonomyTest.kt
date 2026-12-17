@@ -33,6 +33,21 @@ class CatalogTaxonomyTest {
         assertEquals("mb:180", taxonomy.resolve("Boys’ Love")?.key)
     }
 
+    @Test fun aniListTagsRemainAvailableIncludingLessCommonTimePeriodTags() {
+        val sourceTags = listOf(
+            AnilistMediaTag("Medieval", "Time Period", false),
+            AnilistMediaTag("Ancient", "Time Period", false),
+            AnilistMediaTag("School", "Setting", false),
+        )
+        val taxonomy = CatalogTaxonomy.merge(sourceTags, emptyList(), emptyList())
+
+        assertEquals(sourceTags.map { it.name }.toSet(), taxonomy.tags.map { it.name }.toSet())
+        assertEquals("Medieval", taxonomy.label("al-tag:Medieval"))
+        val plan = taxonomy.plan(emptySet(), setOf("al-tag:Medieval"))
+        assertTrue(plan.canQueryAniList)
+        assertEquals(setOf("Medieval"), plan.anilistTags)
+    }
+
     @Test fun unsupportedFiltersNeverTurnIntoAnUnfilteredProviderQuery() {
         val taxonomy = taxonomy()
         assertFalse(taxonomy.plan(emptySet(), setOf("mb:7000")).canQueryAniList)
