@@ -764,6 +764,7 @@ class MainViewModel(
             _state.update {
                 if (requestId != installedSourcesRefreshId) return@update it
                 val preferredSources = sourceState.allSources.preferredVisibleSources(it.sourceLanguages, it.disabledSourceKeys)
+                    .filterNot { source -> source.packageName in sourceState.quarantinedPackages }
                 val keepMissingBoundSource = it.selectedSourceManga != null
                 val selectedSource = preserveSelectedSourceOrFirst(
                     selectedSourceId = selectedSourceId,
