@@ -497,6 +497,45 @@ internal fun SourcesSettingsScreen(state: TankobunUiState, viewModel: MainViewMo
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (page == 0) {
+                    if (state.quarantinedExtensionPackages.isNotEmpty()) {
+                        item(key = "extension-recovery") {
+                            val recoverySources = (state.allInstalledSources + state.betaHiddenSources)
+                                .filter { it.packageName in state.quarantinedExtensionPackages }
+                                .distinctBy { it.packageName }
+                            TankobunPanel(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text("Extension recovery", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        "ReadY detected that an extension update was followed by an interrupted launch. The affected extension is temporarily disabled so it cannot keep crashing the app.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    state.quarantinedExtensionPackages.sorted().forEach { packageName ->
+                                        val source = recoverySources.firstOrNull { it.packageName == packageName }
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(source?.name?.extensionDisplayName() ?: packageName, style = MaterialTheme.typography.bodyMedium)
+                                                Text(packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            TextButton(onClick = { viewModel.retryQuarantinedExtension(packageName) }) {
+                                                Text("Retry")
+                                            }
+                                            TextButton(onClick = { launchUninstall(packageName) }) {
+                                                Text("Uninstall")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (pendingReviews.isNotEmpty()) {
                         item(key = "pending-reviews") {
                             TankobunPanel(modifier = Modifier.fillMaxWidth()) {
