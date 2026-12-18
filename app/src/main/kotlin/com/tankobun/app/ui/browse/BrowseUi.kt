@@ -558,6 +558,15 @@ internal fun BrowseFilterBar(
         TankobunHorizontalFilterRow(contentPadding = PaddingValues(horizontal = horizontalPadding)) {
             item {
                 BrowseFilterPill(
+                    label = tankobunString(R.string.filters_chapters_range),
+                    value = state.browseSelection.chapters.filterLabel(),
+                    selected = state.browseSelection.chapters != null,
+                    icon = TankobunIcons.MenuBook,
+                    onClick = { onOpenPicker(BrowsePicker.CHAPTERS) },
+                )
+            }
+            item {
+                BrowseFilterPill(
                     label = tankobunString(R.string.common_genres),
                     value = if (state.browseGenres.isEmpty()) tankobunString(R.string.common_any) else state.browseGenres.size.toString(),
                     selected = state.browseGenres.isNotEmpty(),
@@ -617,15 +626,6 @@ internal fun BrowseFilterBar(
                     selected = state.browseSelection.years != null,
                     icon = TankobunIcons.CalendarMonth,
                     onClick = { onOpenPicker(BrowsePicker.YEAR) },
-                )
-            }
-            item {
-                BrowseFilterPill(
-                    label = tankobunString(R.string.filters_chapters_range),
-                    value = state.browseSelection.chapters.filterLabel(),
-                    selected = state.browseSelection.chapters != null,
-                    icon = TankobunIcons.MenuBook,
-                    onClick = { onOpenPicker(BrowsePicker.CHAPTERS) },
                 )
             }
             item {
