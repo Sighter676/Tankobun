@@ -625,10 +625,10 @@
     <string name="backup_anilist_manga">AniList 漫画备份</string>
     <string name="backup_local_library">本地书架备份</string>
     <string name="backup_mal_xml">MyAnimeList XML</string>
-    <string name="backup_tankobun_json">ReadY 书架 JSON</string>
+    <string name="backup_tankobun_json">ReadY 完整备份 (JSON)</string>
     <string name="backup_matched_count">%1$d / %2$d 已匹配</string>
     <string name="backup_restore_desc">你可以从 AniList 网页导入页面还原此备份，也可以直接在 ReadY 中还原。</string>
-    <string name="backup_local_restore_desc">在此设备上还原 ReadY 本地书架备份。</string>
+    <string name="backup_local_restore_desc">包含书架、阅读进度、已保存筛选器、主题、设计样式和应用设置。</string>
     <string name="backup_sync_first">先同步</string>
     <string name="backup_save">保存备份</string>
     <string name="backup_restore">还原</string>
@@ -1172,7 +1172,7 @@
         <item quantity="other">%1$d 个扩展需要审核</item>
     </plurals>
     <string name="home_continue_reading_more">查看我的书库</string>
-    <string name="catalog_backup_complete">包含两个目录的作品、来源和阅读进度。</string>
+    <string name="catalog_backup_complete">包含两个目录的作品、来源、阅读进度、已保存筛选器、主题和应用设置。</string>
     <string name="catalog_export_xml">将 AniList 作品导出为 XML</string>
     <string name="catalog_description">MangaBaka 汇集多个数据库的作品与资料，丰富可探索的内容。无需账号即可浏览。</string>
     <string name="catalog_tracking_optional">连接可选的阅读同步</string>
@@ -1185,7 +1185,7 @@
     <string name="catalog_sync_done">MangaBaka 书架已加载。待同步的修改将自动重试。</string>
     <string name="catalog_sync_failed">MangaBaka 暂时不可用。书架和待同步的修改已保存在此设备上。</string>
     <string name="catalog_accounts">目录与账号</string>
-    <string name="catalog_library_backup">书架备份</string>
+    <string name="catalog_library_backup">完整应用备份</string>
     <string name="catalog_for_you">为你推荐</string>
     <string name="about_mangabaka_website">MangaBaka 网站</string>
     <string name="about_catalog_credits">目录致谢与许可</string>
