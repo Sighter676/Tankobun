@@ -251,6 +251,8 @@ class MainViewModel(
     private val appSettingsBackupDataSource = AppSettingsBackupDataSource(container)
     private val readyCloudSyncDataSource = ReadyCloudSyncDataSource(container)
     private var readyCloudSyncJob: Job? = null
+    private var readyCloudSyncDebounceJob: Job? = null
+    private var readyCloudSyncRequestedAgain = false
     private val recommendationShareDataSource = RecommendationShareDataSource(container)
     private val cacheStorageDataSource = CacheStorageDataSource(container)
     private val downloadDataSource = DownloadDataSource(container)
@@ -1546,7 +1548,10 @@ class MainViewModel(
             return
         }
         val accessToken = container.tokenStore.accessToken() ?: return
-        if (readyCloudSyncJob?.isActive == true) return
+        if (readyCloudSyncJob?.isActive == true) {
+            readyCloudSyncRequestedAgain = true
+            return
+        }
 
         readyCloudSyncJob = viewModelScope.launch {
             _state.update {
@@ -1603,7 +1608,20 @@ class MainViewModel(
                 }
             } finally {
                 _state.update { it.copy(cloudSyncInProgress = false) }
+                val runAgain = readyCloudSyncRequestedAgain
+                readyCloudSyncRequestedAgain = false
+                readyCloudSyncJob = null
+                if (runAgain) viewModelScope.launch { syncReadyCloudSettings() }
             }
+        }
+    }
+
+    private fun scheduleReadYCloudSyncAfterLocalProgress() {
+        if (!readyCloudSyncDataSource.isConfigured) return
+        readyCloudSyncDebounceJob?.cancel()
+        readyCloudSyncDebounceJob = viewModelScope.launch {
+            delay(5_000L)
+            syncReadyCloudSettings()
         }
     }
 
@@ -5718,6 +5736,8 @@ class MainViewModel(
                 pageScrollOffset = pageScrollOffset,
                 updatedAtMillis = updatedAtMillis,
             )
+            container.settingsStore.markCloudLocalDataModified()
+            scheduleReadYCloudSyncAfterLocalProgress()
             _state.update {
                 if (it.selectedMedia?.id == media.id) {
                     it.copy(
