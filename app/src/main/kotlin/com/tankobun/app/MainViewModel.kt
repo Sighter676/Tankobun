@@ -1562,6 +1562,9 @@ class MainViewModel(
                 )
             }
             try {
+                val accountKey = com.tankobun.core.sync.syncSessionKey(accessToken)
+                    ?: error("AniList account identity is unavailable")
+                container.settingsStore.prepareCloudSyncForAccount(accountKey)
                 val remote = readyCloudSyncDataSource.pull(accessToken)
                 val lastSyncedAt = container.settingsStore.cloudLastSyncedAtEpochMillis()
                 val localModifiedAt = container.settingsStore.cloudLocalModifiedAtEpochMillis()
