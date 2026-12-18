@@ -36,6 +36,12 @@ class SettingsStore(context: Context) {
     fun cloudLocalModifiedAtEpochMillis(): Long =
         preferences.getLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, 0L)
 
+    fun markCloudLocalDataModified() {
+        val previous = cloudLocalModifiedAtEpochMillis()
+        val next = maxOf(System.currentTimeMillis(), previous + 1L)
+        preferences.edit().putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, next).apply()
+    }
+
     fun cloudLastSyncedAtEpochMillis(): Long =
         preferences.getLong(KEY_READY_CLOUD_LAST_SYNC_AT, 0L)
 
