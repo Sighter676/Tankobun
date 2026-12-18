@@ -655,7 +655,7 @@
     <string name="backup_save">Save backup</string>
     <string name="backup_restore">Restore</string>
     <string name="backup_scheduled">Scheduled backups</string>
-    <string name="backup_scheduled_desc">Choose a folder and ReadY will keep dated library backups there.</string>
+    <string name="backup_scheduled_desc">Choose a folder in shared storage, such as Documents/ReadY. Backups stay on your phone after uninstall. After reinstalling, select Restore to load them again.</string>
     <string name="backup_selected_folder">Selected folder</string>
     <string name="backup_choose_folder">Choose folder</string>
     <string name="backup_change_folder">Change folder</string>
@@ -684,7 +684,7 @@
     <string name="backup_mal_matched_summary">%1$d / %2$d MAL matched</string>
     <string name="backup_app_settings">App settings backup</string>
     <string name="backup_app_settings_json">ReadY settings JSON</string>
-    <string name="backup_app_settings_desc">Exports layout, reader, library preferences, language, source filters, and installed-source manifest settings.</string>
+    <string name="backup_app_settings_desc">Backs up themes, layout, reader preferences, saved filters including NO-TAG, source preferences, local chapter and page positions, and installed-source information.</string>
     <string name="backup_save_settings">Save settings</string>
     <string name="backup_restore_settings">Restore settings</string>
     <string name="backup_missing_sources">Missing sources</string>
