@@ -235,6 +235,8 @@ internal class AppSettingsBackupDataSource(
                     put("countries", JSONArray(filter.selection.countries.sorted()))
                     put("yearFrom", filter.selection.years?.from ?: JSONObject.NULL)
                     put("yearTo", filter.selection.years?.to ?: JSONObject.NULL)
+                    put("chapterFrom", filter.selection.chapters?.from ?: JSONObject.NULL)
+                    put("chapterTo", filter.selection.chapters?.to ?: JSONObject.NULL)
                     put("staffName", filter.staffName ?: "")
                     put("sort", filter.sort)
                 })
