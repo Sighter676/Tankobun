@@ -1,0 +1,2 @@
+[functions.ready-cloud-sync]
+verify_jwt = false
