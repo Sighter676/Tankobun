@@ -92,6 +92,12 @@ internal class BrowseDataSource(
         val accessToken = container.tokenStore.accessToken()
         val filters = snapshot.catalogTaxonomy.plan(snapshot.browseGenres, snapshot.browseTags)
         val excludedFilters = snapshot.catalogTaxonomy.plan(emptySet(), snapshot.browseExcludedTags)
+        val requiresAniListMetadata = snapshot.browseSelection.years != null || snapshot.browseSelection.chapters != null
+        // AniList strict metadata comparisons discard ongoing manga whose chapter/year
+        // fields are blank. Query without those bounds, merge MangaBaka metadata, then filter locally.
+        val aniListSelection = if (requiresAniListMetadata) {
+            snapshot.browseSelection.copy(years = null, chapters = null)
+        } else snapshot.browseSelection
         // Without the MangaBaka beta, AniList answers every search, as before: staff results ignore
         // filters and filters AniList does not know are dropped instead of leaving no catalog.
         val mangaBakaEnabled = container.settingsStore.betaMangaBakaEnabled()
@@ -126,7 +132,7 @@ internal class BrowseDataSource(
                 tags = filters.anilistTags,
                 genresNotIn = excludedFilters.anilistGenres,
                 tagsNotIn = excludedFilters.anilistTags,
-                selection = snapshot.browseSelection,
+                selection = aniListSelection,
                 sort = snapshot.effectiveBrowseSort(),
                 page = page,
                 perPage = BROWSE_RESULTS_PAGE_SIZE,
@@ -134,7 +140,6 @@ internal class BrowseDataSource(
                 includeAdult = snapshot.showNsfwContent,
             )
         } } }
-        val requiresAniListMetadata = snapshot.browseSelection.years != null || snapshot.browseSelection.chapters != null
         // Metadata filters need both catalogs: MangaBaka can fill chapter/year values
         // that AniList leaves blank. Its tag_not support also preserves NO-TAG filters.
         val requestedCatalogMode = if (requiresAniListMetadata) {
@@ -142,7 +147,11 @@ internal class BrowseDataSource(
         } else {
             snapshot.catalogMode
         }
-        val pageResult = container.catalog.search(requestedMode = requestedCatalogMode, primary = primary, secondary = {
+        val pageResult = container.catalog.search(
+            requestedMode = requestedCatalogMode,
+            primary = primary,
+            forceMangaBaka = requiresAniListMetadata,
+            secondary = {
             val mbTaxonomyKnown = snapshot.catalogTaxonomy.tags.any { it.mangaBakaId != null }
             if ((!filters.canQueryMangaBaka || !excludedFilters.canQueryMangaBaka) && mbTaxonomyKnown) {
                 return@search AnilistMediaPage(emptyList(), page, false)
@@ -158,6 +167,7 @@ internal class BrowseDataSource(
                     "POPULARITY_DESC" -> "popularity_asc"; "SCORE_DESC" -> "score_desc"; "START_DATE_DESC" -> "published_start_date_desc"
                     "TRENDING_DESC" -> "trending_7d"; "ID_DESC" -> "latest"; else -> "relevance_desc"
                 },
+                allowWhenDisabled = requiresAniListMetadata,
             )
         }, page = page).withTitleLanguage(snapshot.anilistTitleLanguage)
 
