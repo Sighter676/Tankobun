@@ -4846,7 +4846,11 @@ class MainViewModel(
 
     private fun loadAdjacentReaderSegments(mediaId: Int, chapter: SourceChapter) {
         val snapshot = _state.value
-        if (snapshot.readerPages.any { it.novelBlock != null } && !snapshot.novelReaderPreferences.continuousReading) return
+        // Manga/webtoon chapters are isolated. Only novel continuous-reading mode may
+        // combine adjacent chapters into a single scrolling document.
+        if (snapshot.readerPages.none { it.novelBlock != null } ||
+            !snapshot.novelReaderPreferences.continuousReading
+        ) return
         val previousChapter = snapshot.readingChapters.previousInReadingOrderBefore(chapter)
         val nextChapter = snapshot.readingChapters.nextInReadingOrderAfter(chapter)
         cancelReaderAdjacentLoadJobs()
