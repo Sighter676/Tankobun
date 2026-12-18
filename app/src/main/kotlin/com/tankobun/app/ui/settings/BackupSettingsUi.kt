@@ -248,6 +248,53 @@ internal fun BackupsSettingsScreen(
         modifier = modifier,
     ) {
         Text(
+            "ReadY Cloud Sync",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        TankobunPanel(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalTankobunStyle.current.colors.panel,
+            contentColor = LocalTankobunStyle.current.colors.panelContent,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    "Keep your saved filters, NO-TAG exclusions, reader preferences and app settings when you reinstall ReadY or switch devices.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val cloudStatus = when {
+                    !state.cloudSyncConfigured -> "Cloud storage is not configured for this build yet."
+                    !state.loggedIn -> "Connect your AniList account to enable ReadY Cloud Sync."
+                    state.cloudSyncInProgress -> "Synchronizing your ReadY settings…"
+                    state.cloudSyncLastAtEpochMillis > 0L -> "Last synchronized: ${cacheAgeLabel(state.cloudSyncLastAtEpochMillis)}"
+                    else -> "Ready to synchronize with your AniList account."
+                }
+                Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
+                state.cloudSyncError?.let { error ->
+                    Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (state.cloudSyncInProgress) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                    TankobunActionButton(
+                        label = if (state.cloudSyncInProgress) "Syncing…" else "Sync now",
+                        onClick = viewModel::syncReadYCloudNow,
+                        enabled = state.loggedIn && state.cloudSyncConfigured && !state.cloudSyncInProgress,
+                    )
+                }
+            }
+        }
+
+        Text(
             tankobunString(R.string.catalog_library_backup),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
