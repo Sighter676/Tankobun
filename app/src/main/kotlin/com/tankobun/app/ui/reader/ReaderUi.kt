@@ -285,12 +285,14 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
     val lastPageIndex = (pageCount - 1).coerceAtLeast(0)
     val nextChapter = state.nextReaderChapter()
     val previousChapter = state.readingChapters.previousInReadingOrderBefore(chapter)
-    val webtoonPageItems = remember(state.readerPreviousSegment, chapter, state.readerPages, state.readerNextSegment) {
+    // Manga chapters are intentionally rendered as separate documents. The next
+    // chapter is opened only from the explicit footer action, never by scrolling.
+    val webtoonPageItems = remember(chapter, state.readerPages) {
         webtoonReaderPageItems(
-            previousSegment = state.readerPreviousSegment,
+            previousSegment = null,
             chapter = chapter,
             pages = state.readerPages,
-            nextSegment = state.readerNextSegment,
+            nextSegment = null,
         )
     }
     val webtoonPageAspectRatios = remember(chapter.url) { mutableStateMapOf<String, Float>() }
@@ -485,24 +487,6 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                         viewModel.setWebtoonReaderPosition(chapter.url, item.pageIndex, position.scrollOffset)
                     }
                 }
-        }
-    }
-
-    LaunchedEffect(
-        chapter.url,
-        nextChapter?.url,
-        state.readerNextSegment?.chapter?.url,
-        state.readerNextSegment?.pages?.size,
-        state.readerMode,
-    ) {
-        if (state.readerMode == ReaderMode.WEBTOON &&
-            nextChapter != null &&
-            state.readerNextSegment?.chapter?.url != nextChapter.url
-        ) {
-            while (true) {
-                viewModel.ensureNextReaderSegmentLoaded()
-                delay(WEBTOON_NEXT_SEGMENT_RETRY_DELAY_MILLIS)
-            }
         }
     }
 
@@ -1411,34 +1395,28 @@ internal fun WebtoonNextChapterFooter(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 112.dp)
-            .padding(vertical = 28.dp),
+            .padding(horizontal = 20.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(22.dp),
-            strokeWidth = 2.dp,
-            color = Color.White.copy(alpha = 0.86f),
-        )
         Text(
-            tankobunString(R.string.reader_loading_chapter, nextChapter.name),
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.72f),
+            nextChapter.name,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
         )
-        TextButton(onClick = onOpenNextChapter) {
+        Button(
+            onClick = onOpenNextChapter,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Icon(
                 TankobunIcons.PlayArrow,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.88f),
             )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                tankobunString(R.string.reader_open_now),
-                color = Color.White.copy(alpha = 0.88f),
-            )
+            Spacer(Modifier.width(8.dp))
+            Text(tankobunString(R.string.reader_open_now))
         }
     }
 }
