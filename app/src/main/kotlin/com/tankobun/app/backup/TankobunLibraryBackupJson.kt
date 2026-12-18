@@ -93,7 +93,7 @@ internal fun parseTankobunLibraryBackupJson(text: String): TankobunLibraryBackup
 internal fun isTankobunLibraryBackupJson(text: String): Boolean =
     runCatching { JSONObject(text).optString("type") == TANKOBUN_LIBRARY_BACKUP_TYPE }.getOrDefault(false)
 
-private fun AnilistMedia.toJson(): JSONObject =
+internal fun AnilistMedia.toJson(): JSONObject =
     JSONObject()
         .put("id", id)
         .putNullable("idMal", idMal)
@@ -130,7 +130,7 @@ private fun AnilistMedia.toJson(): JSONObject =
         .put("staff", staff.toJsonArray())
         .put("tags", tags.toJsonArray())
 
-private fun JSONObject.toMedia(): AnilistMedia {
+internal fun JSONObject.toMedia(): AnilistMedia {
     val title = optJSONObject("title") ?: JSONObject()
     return AnilistMedia(
         id = getInt("id"),
@@ -197,7 +197,7 @@ private fun JSONObject.toEntry(): AnilistListEntry =
         hiddenFromStatusLists = optBoolean("hiddenFromStatusLists", false),
     )
 
-private fun SourceBinding.toJson(): JSONObject =
+internal fun SourceBinding.toJson(): JSONObject =
     JSONObject()
         .put("mediaId", mediaId)
         .put("sourceId", sourceId)
@@ -208,7 +208,7 @@ private fun SourceBinding.toJson(): JSONObject =
         .put("selectedAtEpochMillis", selectedAtEpochMillis)
         .putNullable("memoJson", memoJson)
 
-private fun JSONObject.toSourceBinding(): SourceBinding =
+internal fun JSONObject.toSourceBinding(): SourceBinding =
     SourceBinding(
         mediaId = getInt("mediaId"),
         sourceId = getLong("sourceId"),
@@ -220,7 +220,7 @@ private fun JSONObject.toSourceBinding(): SourceBinding =
         memoJson = optStringOrNull("memoJson"),
     )
 
-private fun ReadingProgress.toJson(): JSONObject =
+internal fun ReadingProgress.toJson(): JSONObject =
     JSONObject()
         .put("mediaId", mediaId)
         .put("chapterUrl", chapterUrl)
@@ -232,7 +232,7 @@ private fun ReadingProgress.toJson(): JSONObject =
         .put("completed", completed)
         .put("updatedAtEpochMillis", updatedAtEpochMillis)
 
-private fun JSONObject.toProgress(): ReadingProgress =
+internal fun JSONObject.toProgress(): ReadingProgress =
     ReadingProgress(
         mediaId = getInt("mediaId"),
         chapterUrl = optString("chapterUrl"),
