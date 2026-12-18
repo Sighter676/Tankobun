@@ -26,8 +26,11 @@ internal class CatalogDataSource(private val container: AppContainer) {
         secondary: suspend () -> AnilistMediaPage,
         page: Int,
         requestedMode: CatalogMode,
+        forceMangaBaka: Boolean = false,
     ): AnilistMediaPage {
-        val useMangaBaka = mangaBakaEnabled
+        // Metadata filters explicitly need MangaBaka chapter/year fields, even if the
+        // broader MangaBaka beta navigation feature is disabled.
+        val useMangaBaka = mangaBakaEnabled || forceMangaBaka
         val mode = if (useMangaBaka) requestedMode else CatalogMode.ANILIST
         val (main, additional) = navigationCatalogs(mode,
             aniList = { primary?.let { aniList { it() } } },
@@ -53,16 +56,31 @@ internal class CatalogDataSource(private val container: AppContainer) {
     suspend fun details(mediaId: Int, accessToken: String?, scoreFormat: AnilistScoreFormat): AnilistMediaDetails = coroutineScope {
         val cached = container.database.mediaDao().cachedMedia(mediaId)?.toModel()
         val remoteId = container.catalogIdentity.anilistId(mediaId)
+        val needsChapterMetadata = cached?.chapters == null
         val extra = async {
-            if (!mangaBakaEnabled) return@async null
+            if (!mangaBakaEnabled && !needsChapterMetadata) return@async null
             optional {
                 val linked = cached?.mangaBakaId ?: container.database.catalogDao().byLocalId(mediaId)?.mangaBakaId
-                    ?: remoteId?.let { container.mangaBakaRepository.findByAniList(it)?.mangaBakaId }
-                linked?.let { container.mangaBakaRepository.details(it, container.settingsStore.showNsfwContent()) }
+                    ?: remoteId?.let {
+                        container.mangaBakaRepository.findByAniList(
+                            it,
+                            allowWhenDisabled = needsChapterMetadata,
+                        )?.mangaBakaId
+                    }
+                linked?.let {
+                    container.mangaBakaRepository.details(
+                        it,
+                        container.settingsStore.showNsfwContent(),
+                        allowWhenDisabled = needsChapterMetadata,
+                    )
+                }
             }
         }
         val primary = remoteId?.let { aniList { container.anilistRepository.mediaDetailsWithEntry(mediaId, accessToken, scoreFormat) } }
-        val fallback = try { withTimeoutOrNull(if (primary != null) 3_000L else 12_000L) { extra.await() } } finally { extra.cancel() }
+        // Ongoing titles commonly have no AniList chapter total. Give MangaBaka enough
+        // time to resolve the linked record and return its (possibly stale) aggregate.
+        val fallbackWaitMillis = if (primary?.media?.chapters == null) 12_000L else 3_000L
+        val fallback = try { withTimeoutOrNull(fallbackWaitMillis) { extra.await() } } finally { extra.cancel() }
         val media = (primary?.media ?: fallback ?: error("Title unavailable"))
             .withFallbackDetails(fallback).withFallbackDetails(cached)
         val entry = primary?.listEntry ?: container.database.listEntryDao().cachedEntry(media.id)?.toModel()
