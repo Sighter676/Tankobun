@@ -115,6 +115,7 @@ class MangaBakaRepository(
         format: String? = null, status: String? = null, country: String? = null, year: Int? = null,
         tagIds: Set<Int> = emptySet(), oneShotTagId: Int? = null,
         selection: CatalogSearchFilters = CatalogSearchFilters(setOfNotNull(format), setOfNotNull(status), setOfNotNull(country), year?.let { PublicationYears(it, it) }),
+        excludedTagIds: Set<Int> = emptySet(),
     ): AnilistMediaPage {
         val branches = selection.mangaBakaBranches()
         if (branches.isEmpty()) return AnilistMediaPage(emptyList(), page, false)
@@ -139,6 +140,7 @@ class MangaBakaRepository(
             resolvedIds += tag.mangaBakaId ?: return AnilistMediaPage(emptyList(), page, false)
         }
         resolvedIds.filter { it > 0 }.sorted().forEach { common += "tag" to it.toString() }
+        excludedTagIds.filter { it > 0 }.sorted().forEach { common += "tag_not" to it.toString() }
         if (resolvedIds.isNotEmpty() || needsOneShot) common += "tag_mode" to "and"
         val oneShotId = oneShotTagId ?: available.singleOrNull { it.name == "One Shot" }?.mangaBakaId
         if (needsOneShot && oneShotId == null) return AnilistMediaPage(emptyList(), page, false)
@@ -149,7 +151,68 @@ class MangaBakaRepository(
             branch.oneShot?.let { params += (if (it) "tag" else "tag_not") to oneShotId.toString() }
             mapPage(request("v2/series/search", params), page, includeAdult)
         }
-        return AnilistMediaPage(results.flatMap { it.media }.distinctBy { it.id }, page, results.any { it.hasNextPage })
+        val media = results.flatMap { it.media }.distinctBy { it.id }
+        val enrichedMedia = if (selection.chapters != null) {
+            enrichMissingChapterCounts(media, includeAdult)
+        } else {
+            media
+        }
+        return AnilistMediaPage(enrichedMedia, page, results.any { it.hasNextPage })
+    }
+
+    /**
+     * Search records already contain MangaBaka's aggregated total_chapters when known.
+     * For missing totals, batch-fetch full records first, then use a small number of
+     * per-series source-detail lookups for records still missing a count.
+     */
+    private suspend fun enrichMissingChapterCounts(
+        media: List<AnilistMedia>,
+        includeAdult: Boolean,
+    ): List<AnilistMedia> {
+        val candidates = media.filter { it.chapters == null && it.mangaBakaId != null }
+        if (candidates.isEmpty()) return media
+
+        val ids = candidates.mapNotNull { it.mangaBakaId }.distinct()
+        val batchRecords = try {
+            request(
+                "v2/series/batch",
+                ids.map { "id" to it.toString() } + ("schema" to "full"),
+            ).array("data").mapNotNull { it as? JsonObject }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            emptyList()
+        }
+
+        val batchDetails = batchRecords.mapNotNull { row ->
+            val base = MangaBakaMapper.media(row) ?: return@mapNotNull null
+            val enriched = base.withMangaBakaSourceMetadata(row)
+            enriched.mangaBakaId?.let { it to enriched }
+        }.toMap()
+
+        var enrichedMedia = media.map { original ->
+            val details = batchDetails[original.mangaBakaId]
+            if (details == null) original else original.withFallbackDetails(details.copy(id = original.id))
+        }
+
+        // Full source snapshots can contain chapter counts that are absent from the
+        // aggregated record. Bound these extra requests so a single search stays responsive.
+        val unresolved = enrichedMedia
+            .filter { it.chapters == null && it.mangaBakaId != null }
+            .take(6)
+        for (original in unresolved) {
+            val detail = try {
+                details(requireNotNull(original.mangaBakaId), includeAdult)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                null
+            }
+            if (detail?.chapters != null && detail.mangaBakaId == original.mangaBakaId) {
+                enrichedMedia = enrichedMedia.map { item ->
+                    if (item.id == original.id) item.withFallbackDetails(detail.copy(id = item.id)) else item
+                }
+            }
+        }
+        return enrichedMedia
     }
 
     private suspend fun mapPage(result: JsonObject, page: Int, includeAdult: Boolean): AnilistMediaPage {
