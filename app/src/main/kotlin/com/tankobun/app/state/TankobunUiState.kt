@@ -145,6 +145,7 @@ data class TankobunUiState(
     val trackingSaveFailed: Boolean = false,
     val allInstalledSources: List<SourceDescriptor> = emptyList(),
     val untrustedExtensions: List<com.tankobun.core.extensions.UntrustedExtension> = emptyList(),
+    val quarantinedExtensionPackages: Set<String> = emptySet(),
     val extensionTrustReview: com.tankobun.core.extensions.UntrustedExtension? = null,
     val installedSources: List<SourceDescriptor> = emptyList(),
     val sourceLanguages: Set<String> = defaultSourceLanguages(),
