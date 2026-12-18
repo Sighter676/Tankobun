@@ -436,7 +436,7 @@ internal fun BackupsSettingsScreen(
                     TankobunActionButton(
                         label = tankobunString(R.string.backup_run_now),
                         onClick = viewModel::runScheduledAniListBackupNow,
-                        enabled = state.backupFolderUri != null && totalItems > 0,
+                        enabled = state.backupFolderUri != null,
                     )
                 }
                 val lastRun = state.lastScheduledBackupAtEpochMillis
