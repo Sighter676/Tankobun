@@ -765,7 +765,8 @@ class MainViewModel(
         val requestId = ++installedSourcesRefreshId
         installedSourcesRefreshJob?.cancel()
         installedSourcesRefreshJob = viewModelScope.launch {
-            val installedState = extensionDataSource.installedSourceState(
+            try {
+                val installedState = extensionDataSource.installedSourceState(
                 preferredLanguages = _state.value.sourceLanguages,
                 disabledSourceKeys = _state.value.disabledSourceKeys,
             )
@@ -804,11 +805,17 @@ class MainViewModel(
                         ?: selectedSourcePackageName.takeIf { keepMissingBoundSource },
                 )
             }
-            if (requestId == installedSourcesRefreshId) {
-                val snapshot = _state.value
-                if (snapshot.selectedMedia != null && !snapshot.sourcePickerOpen && snapshot.activeChapter == null) {
-                    loadCachedSourceState(snapshot.selectedMedia.id)
+                if (requestId == installedSourcesRefreshId) {
+                    val snapshot = _state.value
+                    if (snapshot.selectedMedia != null && !snapshot.sourcePickerOpen && snapshot.activeChapter == null) {
+                        loadCachedSourceState(snapshot.selectedMedia.id)
+                    }
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // A broken installed source must not prevent the main app from opening.
+                Log.e(TAG, "Could not refresh installed sources", error)
             }
         }
     }
@@ -2053,18 +2060,24 @@ class MainViewModel(
         if (!_state.value.anilistAutoSyncReaderProgress) return
         if (pendingAniListSyncJob?.isActive == true) return
         pendingAniListSyncJob = viewModelScope.launch {
-            aniListDataSource.processDueSyncMutations(
-                token = token,
-                titleLanguage = _state.value.anilistTitleLanguage,
-                scoreFormat = _state.value.anilistScoreFormat,
-            ).forEach { synced ->
-                _state.update {
-                    it.withSyncedListEntry(
-                        media = synced.media,
-                        entry = synced.entry,
-                        updateTrackingForm = synced.updateTrackingForm,
-                    )
+            try {
+                aniListDataSource.processDueSyncMutations(
+                    token = token,
+                    titleLanguage = _state.value.anilistTitleLanguage,
+                    scoreFormat = _state.value.anilistScoreFormat,
+                ).forEach { synced ->
+                    _state.update {
+                        it.withSyncedListEntry(
+                            media = synced.media,
+                            entry = synced.entry,
+                            updateTrackingForm = synced.updateTrackingForm,
+                        )
+                    }
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not process pending AniList sync operations", error)
             }
         }
     }
