@@ -38,6 +38,6 @@ Rebuild ReadY from the `ready-rebrand` branch. Cloud Sync remains disabled in AP
 - Theme, appearance, language, reader settings, cache/data saver preferences.
 - Saved browse filters, including excluded tags (NO-TAG).
 - Browse/source language preferences and extension repository choices.
-- Local reading activity summary and AniList sync preferences.
+- Local reading activity summary and ReadY's source-specific reading positions (chapter, page, scroll offset and completion state).
 
-AniList remains the source of truth for manga lists, statuses, scores, and tracked chapter progress. Extension APKs, downloaded chapters, extension cookies/passwords, and device-specific backup-folder permissions are deliberately not uploaded.
+AniList remains the source of truth for manga lists, statuses, scores and AniList-tracked chapter counts. ReadY cloud sync separately stores source-specific page positions so those can follow you between devices. Extension APKs, downloaded chapter files, extension cookies/passwords, custom profile image files and device-specific backup-folder permissions are deliberately not uploaded. Cloud snapshots are capped at 2 MB.
