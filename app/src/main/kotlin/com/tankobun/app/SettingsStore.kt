@@ -19,65 +19,6 @@ import java.util.Locale
 class SettingsStore(context: Context) {
     private val preferences = context.getSharedPreferences("tankobun_settings", Context.MODE_PRIVATE)
     private val resources = context.resources
-    @Volatile private var applyingCloudRestore = false
-    private val cloudSettingsChangeListener =
-        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (!applyingCloudRestore && key != KEY_READY_CLOUD_LOCAL_MODIFIED_AT &&
-                key != KEY_READY_CLOUD_LAST_SYNC_AT && key != KEY_READY_CLOUD_INITIALIZED &&
-                key != KEY_READY_CLOUD_ACCOUNT_KEY
-            ) {
-                preferences.edit().putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, System.currentTimeMillis()).apply()
-            }
-        }
-
-    init {
-        preferences.registerOnSharedPreferenceChangeListener(cloudSettingsChangeListener)
-    }
-
-    fun prepareCloudSyncForAccount(accountKey: String) {
-        val normalizedKey = accountKey.trim().takeIf { it.matches(Regex("[a-f0-9]{64}")) } ?: return
-        if (preferences.getString(KEY_READY_CLOUD_ACCOUNT_KEY, null) == normalizedKey) return
-        preferences.edit()
-            .putString(KEY_READY_CLOUD_ACCOUNT_KEY, normalizedKey)
-            .putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, 0L)
-            .putLong(KEY_READY_CLOUD_LAST_SYNC_AT, 0L)
-            .putBoolean(KEY_READY_CLOUD_INITIALIZED, false)
-            .apply()
-    }
-
-    fun cloudLocalModifiedAtEpochMillis(): Long =
-        preferences.getLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, 0L)
-
-    fun markCloudLocalDataModified() {
-        val previous = cloudLocalModifiedAtEpochMillis()
-        val next = maxOf(System.currentTimeMillis(), previous + 1L)
-        preferences.edit().putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, next).apply()
-    }
-
-    fun cloudLastSyncedAtEpochMillis(): Long =
-        preferences.getLong(KEY_READY_CLOUD_LAST_SYNC_AT, 0L)
-
-    fun cloudSyncInitialized(): Boolean =
-        preferences.getBoolean(KEY_READY_CLOUD_INITIALIZED, false)
-
-    fun markCloudSyncCompleted(serverUpdatedAtEpochMillis: Long) {
-        val safeTimestamp = serverUpdatedAtEpochMillis.coerceAtLeast(1L)
-        preferences.edit()
-            .putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, safeTimestamp)
-            .putLong(KEY_READY_CLOUD_LAST_SYNC_AT, safeTimestamp)
-            .putBoolean(KEY_READY_CLOUD_INITIALIZED, true)
-            .apply()
-    }
-
-    fun withCloudRestore(block: () -> Unit) {
-        applyingCloudRestore = true
-        try {
-            block()
-        } finally {
-            applyingCloudRestore = false
-        }
-    }
-
     fun saveSavedBrowseFiltersJson(json: String) {
         val normalized = runCatching { org.json.JSONArray(json).toString() }.getOrNull() ?: return
         preferences.edit().putString(KEY_SAVED_BROWSE_FILTERS, normalized).apply()
@@ -962,10 +903,6 @@ class SettingsStore(context: Context) {
         const val KEY_ANILIST_CUSTOM_LISTS = "anilist.custom.lists"
         const val KEY_ANILIST_OAUTH_STATE = "anilist.oauth.state"
         const val KEY_LIBRARY_SYNCED_AT = "anilist.library.synced.at"
-        const val KEY_READY_CLOUD_LOCAL_MODIFIED_AT = "ready.cloud.local.modified.at"
-        const val KEY_READY_CLOUD_LAST_SYNC_AT = "ready.cloud.last.sync.at"
-        const val KEY_READY_CLOUD_INITIALIZED = "ready.cloud.initialized"
-        const val KEY_READY_CLOUD_ACCOUNT_KEY = "ready.cloud.account.key"
         const val PHONE_TABLET_BREAKPOINT_DP = 600
     }
 }
