@@ -114,21 +114,26 @@ internal class AppSettingsBackupDataSource(
     }
 
     suspend fun saveBackup(uri: Uri, snapshot: TankobunUiState): Int = withContext(Dispatchers.IO) {
+        val output = container.application.contentResolver.openOutputStream(uri, "wt")
+            ?: error("Could not open backup destination")
+        OutputStreamWriter(output, Charsets.UTF_8).buffered().use { writer ->
+            writeBackupObject(writer, snapshot)
+        }
+    }
+
+    /** Writes one complete settings-backup JSON object into an existing JSON stream. */
+    suspend fun writeBackupObject(writer: Writer, snapshot: TankobunUiState): Int {
         val header = JSONObject()
             .put("type", BACKUP_TYPE)
             .put("version", BACKUP_VERSION)
             .put("createdAtEpochMillis", System.currentTimeMillis())
             .put("settings", settingsJson(snapshot))
             .put("sources", sourcesJson(snapshot))
-        val output = container.application.contentResolver.openOutputStream(uri, "wt")
-            ?: error("Could not open backup destination")
-        OutputStreamWriter(output, Charsets.UTF_8).buffered().use { writer ->
-            writer.write(header.toString(JSON_INDENT).dropLast(1))
-            writer.write(",\"localProgress\":")
-            writeLocalProgressJson(writer)
-            writer.write("}")
-        }
-        snapshot.backedUpSources().map { it.packageName }.distinct().size
+        writer.write(header.toString(JSON_INDENT).dropLast(1))
+        writer.write(",\"localProgress\":")
+        writeLocalProgressJson(writer)
+        writer.write("}")
+        return snapshot.backedUpSources().map { it.packageName }.distinct().size
     }
 
     suspend fun writeScheduledBackup(folderUri: Uri, snapshot: TankobunUiState): Int = withContext(Dispatchers.IO) {
@@ -155,6 +160,14 @@ internal class AppSettingsBackupDataSource(
     suspend fun restoreBackup(uri: Uri): AppSettingsBackupRestoreResult = withContext(Dispatchers.IO) {
         val text = container.application.contentResolver
             .readImportBytes(uri, MAX_BACKUP_BYTES).toString(Charsets.UTF_8)
+        restoreBackupJsonInternal(text)
+    }
+
+    suspend fun restoreBackupJson(text: String): AppSettingsBackupRestoreResult = withContext(Dispatchers.IO) {
+        restoreBackupJsonInternal(text)
+    }
+
+    private suspend fun restoreBackupJsonInternal(text: String): AppSettingsBackupRestoreResult {
         val root = JSONObject(text)
         check(root.optString("type") == BACKUP_TYPE) { "Unsupported Tankobun settings backup" }
         val version = root.optInt("version", 1)
