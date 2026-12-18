@@ -2,6 +2,7 @@ package com.tankobun.app.extensions
 
 import com.tankobun.core.extensions.readingContentKind
 import android.net.Uri
+import android.util.Log
 import androidx.core.content.FileProvider
 import com.tankobun.app.AppContainer
 import com.tankobun.core.network.TransferLimits
@@ -69,10 +70,10 @@ internal class ExtensionDataSource(
         val untrusted = packages.mapNotNull(container.extensionTrustStore::untrustedExtension)
         val untrustedPackages = untrusted.mapTo(mutableSetOf()) { it.descriptor.packageName }
         container.sourceHost.retainInstalledPackages(packages.map { it.packageName }.toSet())
-        val quarantinedPackages = container.extensionRecoveryStore.quarantinedPackages()
+        val quarantinedPackages = container.extensionRecoveryStore.quarantinedPackages().toMutableSet()
         val discoveredSources = packages.filterNot { it.packageName in untrustedPackages }.flatMap { descriptor ->
             if (descriptor.packageName in quarantinedPackages) return@flatMap listOf(descriptor)
-            runCatching {
+            val loadedSources = try {
                 container.sourceHost.loadSources(descriptor.packageName).map { source ->
                     descriptor.copy(
                         id = source.id,
@@ -81,7 +82,19 @@ internal class ExtensionDataSource(
                         contentKind = source.readingContentKind(),
                     )
                 }
-            }.getOrDefault(emptyList()).ifEmpty { listOf(descriptor) }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (fatal: VirtualMachineError) {
+                throw fatal
+            } catch (fatal: ThreadDeath) {
+                throw fatal
+            } catch (error: Throwable) {
+                Log.w("ReadY.ExtensionDataSource", "Disabling extension that failed to load: ${descriptor.packageName}", error)
+                container.extensionRecoveryStore.quarantine(descriptor.packageName)
+                quarantinedPackages += descriptor.packageName
+                emptyList()
+            }
+            loadedSources.ifEmpty { listOf(descriptor) }
         }
         val allSources = discoveredSources.visibleSources()
         InstalledSourceState(
