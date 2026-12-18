@@ -451,30 +451,30 @@ internal fun BrowseScreen(
                     viewModel.searchAniList()
                 }, onDismiss = { picker = null })
                 else -> FilterChoiceDialog(
-                title = when (activePicker) {
-                    BrowsePicker.FORMAT -> tankobunString(R.string.common_format)
-                    BrowsePicker.STATUS -> tankobunString(R.string.browse_publishing_status)
-                    else -> tankobunString(R.string.browse_country_of_origin)
-                },
-                options = when (activePicker) {
-                    BrowsePicker.FORMAT -> BrowseFormatOptions
-                    BrowsePicker.STATUS -> BrowseStatusOptions
-                    else -> BrowseCountryOptions
-                },
-                selected = when (activePicker) {
-                    BrowsePicker.FORMAT -> state.browseSelection.formats
-                    BrowsePicker.STATUS -> state.browseSelection.statuses
-                    else -> state.browseSelection.countries
-                },
-                onApply = { values ->
-                    when (activePicker) {
-                        BrowsePicker.FORMAT -> viewModel.setBrowseFormats(values)
-                        BrowsePicker.STATUS -> viewModel.setBrowseStatuses(values)
-                        else -> viewModel.setBrowseCountries(values)
-                    }
-                    viewModel.searchAniList()
-                },
-                onDismiss = { picker = null },
+                    title = when (activePicker) {
+                        BrowsePicker.FORMAT -> tankobunString(R.string.common_format)
+                        BrowsePicker.STATUS -> tankobunString(R.string.browse_publishing_status)
+                        else -> tankobunString(R.string.browse_country_of_origin)
+                    },
+                    options = when (activePicker) {
+                        BrowsePicker.FORMAT -> BrowseFormatOptions
+                        BrowsePicker.STATUS -> BrowseStatusOptions
+                        else -> BrowseCountryOptions
+                    },
+                    selected = when (activePicker) {
+                        BrowsePicker.FORMAT -> state.browseSelection.formats
+                        BrowsePicker.STATUS -> state.browseSelection.statuses
+                        else -> state.browseSelection.countries
+                    },
+                    onApply = { values ->
+                        when (activePicker) {
+                            BrowsePicker.FORMAT -> viewModel.setBrowseFormats(values)
+                            BrowsePicker.STATUS -> viewModel.setBrowseStatuses(values)
+                            else -> viewModel.setBrowseCountries(values)
+                        }
+                        viewModel.searchAniList()
+                    },
+                    onDismiss = { picker = null },
                 )
             }
         }
