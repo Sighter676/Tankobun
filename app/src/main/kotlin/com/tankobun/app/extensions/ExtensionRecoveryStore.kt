@@ -62,6 +62,20 @@ internal class ExtensionRecoveryStore(context: Context) {
         }
     }
 
+    fun quarantine(packageName: String) {
+        if (!validPackageName(packageName)) return
+        synchronized(lock) {
+            val quarantined = preferences.getStringSet(KEY_QUARANTINED_PACKAGES, emptySet())
+                .orEmpty()
+                .toMutableSet()
+            quarantined += packageName
+            preferences.edit()
+                .remove(KEY_PENDING_PACKAGE)
+                .putStringSet(KEY_QUARANTINED_PACKAGES, quarantined)
+                .commit()
+        }
+    }
+
     fun retry(packageName: String) {
         if (!validPackageName(packageName)) return
         synchronized(lock) {
