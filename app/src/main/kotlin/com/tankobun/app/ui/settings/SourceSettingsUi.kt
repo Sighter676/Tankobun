@@ -509,7 +509,7 @@ internal fun SourcesSettingsScreen(state: TankobunUiState, viewModel: MainViewMo
                                 ) {
                                     Text("Extension recovery", style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        "ReadY detected that an extension update was followed by an interrupted launch. The affected extension is temporarily disabled so it cannot keep crashing the app.",
+                                        "ReadY could not load this extension safely, so it temporarily disabled it to protect the app from repeated crashes.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
