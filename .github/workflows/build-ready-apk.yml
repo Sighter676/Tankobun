@@ -55,6 +55,10 @@ jobs:
             "build-tools;$ANDROID_BUILD_TOOLS_VERSION"
           echo "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_PATH"
 
+      - name: Run ReadY unit tests
+        run: |
+          bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+
       - name: Build ReadY APK
         env:
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
