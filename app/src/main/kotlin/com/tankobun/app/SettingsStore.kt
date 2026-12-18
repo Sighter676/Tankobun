@@ -19,6 +19,49 @@ import java.util.Locale
 class SettingsStore(context: Context) {
     private val preferences = context.getSharedPreferences("tankobun_settings", Context.MODE_PRIVATE)
     private val resources = context.resources
+    @Volatile private var applyingCloudRestore = false
+
+    init {
+        preferences.registerOnSharedPreferenceChangeListener { _, key ->
+            if (!applyingCloudRestore && key != KEY_READY_CLOUD_LOCAL_MODIFIED_AT &&
+                key != KEY_READY_CLOUD_LAST_SYNC_AT && key != KEY_READY_CLOUD_INITIALIZED
+            ) {
+                preferences.edit().putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, System.currentTimeMillis()).apply()
+            }
+        }
+    }
+
+    fun cloudLocalModifiedAtEpochMillis(): Long =
+        preferences.getLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, 0L)
+
+    fun cloudLastSyncedAtEpochMillis(): Long =
+        preferences.getLong(KEY_READY_CLOUD_LAST_SYNC_AT, 0L)
+
+    fun cloudSyncInitialized(): Boolean =
+        preferences.getBoolean(KEY_READY_CLOUD_INITIALIZED, false)
+
+    fun markCloudSyncCompleted(serverUpdatedAtEpochMillis: Long) {
+        val safeTimestamp = serverUpdatedAtEpochMillis.coerceAtLeast(1L)
+        preferences.edit()
+            .putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, safeTimestamp)
+            .putLong(KEY_READY_CLOUD_LAST_SYNC_AT, safeTimestamp)
+            .putBoolean(KEY_READY_CLOUD_INITIALIZED, true)
+            .apply()
+    }
+
+    fun withCloudRestore(block: () -> Unit) {
+        applyingCloudRestore = true
+        try {
+            block()
+        } finally {
+            applyingCloudRestore = false
+        }
+    }
+
+    fun saveSavedBrowseFiltersJson(json: String) {
+        val normalized = runCatching { org.json.JSONArray(json).toString() }.getOrNull() ?: return
+        preferences.edit().putString(KEY_SAVED_BROWSE_FILTERS, normalized).apply()
+    }
 
     fun catalogMode(): CatalogMode = CatalogMode.fromStored(preferences.getString("catalog.navigation.mode", null))
 
@@ -899,6 +942,9 @@ class SettingsStore(context: Context) {
         const val KEY_ANILIST_CUSTOM_LISTS = "anilist.custom.lists"
         const val KEY_ANILIST_OAUTH_STATE = "anilist.oauth.state"
         const val KEY_LIBRARY_SYNCED_AT = "anilist.library.synced.at"
+        const val KEY_READY_CLOUD_LOCAL_MODIFIED_AT = "ready.cloud.local.modified.at"
+        const val KEY_READY_CLOUD_LAST_SYNC_AT = "ready.cloud.last.sync.at"
+        const val KEY_READY_CLOUD_INITIALIZED = "ready.cloud.initialized"
         const val PHONE_TABLET_BREAKPOINT_DP = 600
     }
 }
