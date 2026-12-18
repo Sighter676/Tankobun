@@ -161,11 +161,21 @@ internal class BrowseDataSource(
             )
         }, page = page).withTitleLanguage(snapshot.anilistTitleLanguage)
 
-        // Enforce the same metadata bounds on fallback results; unknown chapter/year values do not match.
-        return if (requiresAniListMetadata) {
-            pageResult.copy(media = pageResult.media.filter(snapshot.browseSelection::matches))
-        } else {
+        // Enforce metadata bounds after both catalogs have been merged. Unknown chapter/year
+        // values do not match; NO-TAG exclusions are applied locally as a final safety net.
+        val filteredMedia = pageResult.media
+            .filter { !requiresAniListMetadata || snapshot.browseSelection.matches(it) }
+            .filter { media ->
+                snapshot.browseExcludedTags.isEmpty() ||
+                    !snapshot.catalogTaxonomy.matchesAny(
+                        snapshot.catalogTaxonomy.mediaFilterKeys(media),
+                        snapshot.browseExcludedTags,
+                    )
+            }
+        return if (filteredMedia.size == pageResult.media.size) {
             pageResult
+        } else {
+            pageResult.copy(media = filteredMedia)
         }
     }
 
