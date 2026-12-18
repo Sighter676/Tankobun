@@ -10,6 +10,9 @@ import com.tankobun.app.DockAlignment
 import com.tankobun.app.DockIndicatorAnimation
 import com.tankobun.app.MediaViewMode
 import com.tankobun.app.ReaderScreenOrientation
+import com.tankobun.app.ReaderDirection
+import com.tankobun.app.ReaderBackground
+import com.tankobun.app.ReaderFitMode
 import com.tankobun.app.TankobunThemeMode
 import com.tankobun.app.TankobunArtDirection
 import com.tankobun.app.TankobunPaletteId
@@ -41,6 +44,41 @@ internal data class AppSettingsBackupRestoreResult(
 internal class AppSettingsBackupDataSource(
     private val container: AppContainer,
 ) {
+    fun buildCloudSnapshot(snapshot: TankobunUiState): String =
+        JSONObject()
+            .put("type", CLOUD_BACKUP_TYPE)
+            .put("version", CLOUD_BACKUP_VERSION)
+            .put("settings", settingsJson(snapshot).apply {
+                remove("backupSchedule")
+                remove("backupContent")
+                remove("scheduledBackupRetentionCount")
+                remove("customProfileAvatar")
+                remove("customProfileBanner")
+            })
+            .put("sources", cloudSourcesJson(snapshot))
+            .toString(JSON_INDENT)
+
+    fun restoreCloudSnapshot(payloadJson: String) {
+        val root = JSONObject(payloadJson)
+        check(root.optString("type") == CLOUD_BACKUP_TYPE) { "Unsupported ReadY cloud backup" }
+        check(root.optInt("version") in 1..CLOUD_BACKUP_VERSION) { "Unsupported ReadY cloud backup version" }
+        val settings = root.optJSONObject("settings") ?: JSONObject()
+        val sources = root.optJSONObject("sources") ?: JSONObject()
+        container.settingsStore.withCloudRestore {
+            restoreSettings(settings)
+            restoreSourcePreferences(sources)
+        }
+    }
+
+    private fun cloudSourcesJson(snapshot: TankobunUiState): JSONObject =
+        JSONObject()
+            .put("extensionRepositoryUrl", snapshot.extensionRepositoryUrl)
+            .put("extensionRepositories", JSONArray(snapshot.extensionRepositories))
+            .put("extensionRepositoryNames", JSONObject(snapshot.extensionRepositoryNames))
+            .put("hiddenExtensionRepositories", snapshot.hiddenExtensionRepositories.sorted().toJsonArray())
+            .put("sourceLanguages", snapshot.sourceLanguages.sorted().toJsonArray())
+            .put("disabledSourceKeys", snapshot.disabledSourceKeys.sorted().toJsonArray())
+
     suspend fun saveBackup(uri: Uri, snapshot: TankobunUiState): Int = withContext(Dispatchers.IO) {
         val payload = buildJson(snapshot).toString(JSON_INDENT)
         container.application.contentResolver.openOutputStream(uri, "wt").use { output ->
@@ -125,6 +163,10 @@ internal class AppSettingsBackupDataSource(
             .put("readerPageGapLevel", snapshot.readerPageGapLevel)
             .put("showWebtoonChapterDividers", snapshot.showWebtoonChapterDividers)
             .put("readerScreenOrientation", snapshot.readerScreenOrientation.name)
+            .put("readerDirection", snapshot.readerDirection.name)
+            .put("readerBackground", snapshot.readerBackground.name)
+            .put("readerFitMode", snapshot.readerFitMode.name)
+            .put("readerKeepScreenOn", snapshot.readerKeepScreenOn)
             .put("chapterListStartsAtFirst", snapshot.chapterListStartsAtFirst)
             .put("chapterGroupPreferences", kotlinx.serialization.json.Json.encodeToString(snapshot.chapterGroupPreferences))
             .put("keepNextTenDownloads", snapshot.keepNextTenDownloads)
@@ -142,8 +184,30 @@ internal class AppSettingsBackupDataSource(
             .put("backupContent", snapshot.backupContent.name)
             .put("scheduledBackupRetentionCount", snapshot.scheduledBackupRetentionCount)
             .put("localReadingActivity", localReadingActivityJson(snapshot.localReadingActivity))
+            .put("savedBrowseFilters", savedBrowseFiltersJson(snapshot))
             .put("customProfileAvatar", profileImageBase64(snapshot.customProfileAvatarUri) ?: JSONObject.NULL)
             .put("customProfileBanner", profileImageBase64(snapshot.customProfileBannerUri) ?: JSONObject.NULL)
+
+    private fun savedBrowseFiltersJson(snapshot: TankobunUiState): JSONArray =
+        JSONArray().apply {
+            snapshot.savedBrowseFilters.takeLast(30).forEach { filter ->
+                put(JSONObject().apply {
+                    put("id", filter.id)
+                    put("name", filter.name)
+                    put("searchQuery", filter.searchQuery)
+                    put("genres", JSONArray(filter.genres.sorted()))
+                    put("tags", JSONArray(filter.tags.sorted()))
+                    put("excludedTags", JSONArray(filter.excludedTags.sorted()))
+                    put("formats", JSONArray(filter.selection.formats.sorted()))
+                    put("statuses", JSONArray(filter.selection.statuses.sorted()))
+                    put("countries", JSONArray(filter.selection.countries.sorted()))
+                    put("yearFrom", filter.selection.years?.from ?: JSONObject.NULL)
+                    put("yearTo", filter.selection.years?.to ?: JSONObject.NULL)
+                    put("staffName", filter.staffName ?: "")
+                    put("sort", filter.sort)
+                })
+            }
+        }
 
     private fun sourcesJson(snapshot: TankobunUiState): JSONObject =
         JSONObject()
@@ -250,6 +314,10 @@ internal class AppSettingsBackupDataSource(
         settings.optIntOrNull("readerPageGapLevel")?.let(store::saveReaderPageGapLevel)
         settings.optBooleanOrNull("showWebtoonChapterDividers")?.let(store::saveShowWebtoonChapterDividers)
         settings.enumOrNull<ReaderScreenOrientation>("readerScreenOrientation")?.let(store::saveReaderScreenOrientation)
+        settings.enumOrNull<ReaderDirection>("readerDirection")?.let(store::saveReaderDirection)
+        settings.enumOrNull<ReaderBackground>("readerBackground")?.let(store::saveReaderBackground)
+        settings.enumOrNull<ReaderFitMode>("readerFitMode")?.let(store::saveReaderFitMode)
+        settings.optBooleanOrNull("readerKeepScreenOn")?.let(store::saveReaderKeepScreenOn)
         (settings.opt("chapterGroupPreferences") as? String)?.let { encoded ->
             runCatching { kotlinx.serialization.json.Json.decodeFromString<Map<String, com.tankobun.core.model.ChapterGroupPreference>>(encoded) }
                 .getOrNull()?.let(store::saveChapterGroupPreferences)
@@ -270,6 +338,7 @@ internal class AppSettingsBackupDataSource(
         settings.enumOrNull<BackupContent>("backupContent")?.let(store::saveBackupContent)
         settings.optIntOrNull("scheduledBackupRetentionCount")?.let(store::saveScheduledBackupRetentionCount)
         settings.optJSONObject("localReadingActivity")?.toLocalReadingActivity()?.let(store::saveLocalReadingActivity)
+        settings.optJSONArray("savedBrowseFilters")?.let { store.saveSavedBrowseFiltersJson(it.toString()) }
         if (settings.has("customProfileAvatar")) {
             store.saveCustomProfileAvatarUri(restoreProfileImage(settings.optStringOrNull("customProfileAvatar"), "avatar.img"))
         }
@@ -317,6 +386,10 @@ internal class AppSettingsBackupDataSource(
             readerPageGapLevel = store.readerPageGapLevel(),
             showWebtoonChapterDividers = store.showWebtoonChapterDividers(),
             readerScreenOrientation = store.readerScreenOrientation(),
+            readerDirection = store.readerDirection(),
+            readerBackground = store.readerBackground(),
+            readerFitMode = store.readerFitMode(),
+            readerKeepScreenOn = store.readerKeepScreenOn(),
             chapterListStartsAtFirst = store.chapterListStartsAtFirst(),
             chapterGroupPreferences = store.chapterGroupPreferences(),
             keepNextTenDownloads = store.keepNextTenDownloads(),
