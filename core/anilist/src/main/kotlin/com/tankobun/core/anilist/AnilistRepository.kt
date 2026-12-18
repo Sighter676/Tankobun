@@ -307,6 +307,8 @@ class AnilistRepository(
                 // Inclusive years also retain entries whose month/day are unknown.
                 selection.years?.from?.let { put("startDateGreater", (it - 1) * 10_000 + 1231) }
                 selection.years?.to?.let { put("startDateLesser", (it + 1) * 10_000) }
+                selection.chapters?.from?.takeIf { it > 0 }?.let { put("chaptersGreater", it - 1) }
+                selection.chapters?.to?.let { put("chaptersLesser", it + 1) }
                 if (!includeAdult) put("isAdult", false)
                 put("sort", buildJsonArray { add(sort) })
             },
