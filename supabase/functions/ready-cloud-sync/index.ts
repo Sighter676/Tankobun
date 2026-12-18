@@ -5,7 +5,7 @@ const CORS_HEADERS = {
   "Content-Type": "application/json",
 };
 
-const MAX_PAYLOAD_BYTES = 512 * 1024;
+const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024;
 const ANILIST_VIEWER_QUERY = "query ReadYCloudViewer { Viewer { id } }";
 
 function json(body: Record<string, unknown>, status = 200): Response {
