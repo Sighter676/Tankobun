@@ -1668,17 +1668,11 @@ class MainViewModel(
 
     fun saveAniListBackup(uri: Uri) {
         val snapshot = _state.value
-        val items = snapshot.libraryItems
-        if (items.isEmpty()) {
-            _state.update { it.copy(message = string(R.string.msg_sync_before_backup)) }
-            return
-        }
-
         viewModelScope.launch {
             _state.update { it.copy(busy = true, message = null) }
             runCatching {
-                backupDataSource.saveLocalLibraryBackup(uri = uri, snapshot = snapshot)
-            }.onSuccess {
+                backupDataSource.saveCompleteBackup(uri = uri, snapshot = snapshot)
+            }.onSuccess { savedCount ->
                 _state.update {
                     it.copy(
                         busy = false,
@@ -1688,12 +1682,12 @@ class MainViewModel(
                             } else {
                                 R.string.msg_backup_saved
                             },
-                            quantityString(R.plurals.manga_count, items.size, items.size),
+                            quantityString(R.plurals.manga_count, savedCount, savedCount),
                         ),
                     )
                 }
             }.onFailure { error ->
-                Log.e(TAG, "AniList backup failed", error)
+                Log.e(TAG, "Complete backup failed", error)
                 _state.update { it.copy(busy = false, message = error.userMessage(localizedContext(), string(R.string.msg_backup_failed))) }
             }
         }
@@ -1720,20 +1714,43 @@ class MainViewModel(
                 container.settingsStore.saveAnilistCustomLists(result.customLists)
                 loadCachedLibrary()
                 refreshLocalReadingActivity()
-                _state.update {
-                    it.copy(
-                        anilistCustomLists = result.customLists,
-                        busy = false,
-                        message = buildList {
-                            add(
-                                string(
-                                    R.string.msg_restored_manga,
-                                    quantityString(R.plurals.manga_count, result.restored, result.restored),
-                                ),
-                            )
-                            if (result.skipped > 0) add(string(R.string.msg_restore_skipped, result.skipped))
-                        }.joinToString(" / "),
+                val restoreMessage = buildList {
+                    add(
+                        string(
+                            R.string.msg_restored_manga,
+                            quantityString(R.plurals.manga_count, result.restored, result.restored),
+                        ),
                     )
+                    if (result.skipped > 0) add(string(R.string.msg_restore_skipped, result.skipped))
+                    if (result.settingsRestored) {
+                        add(
+                            if (result.missingSources.isEmpty()) {
+                                string(R.string.msg_app_settings_restored)
+                            } else {
+                                string(R.string.msg_app_settings_restored_with_missing_sources, result.missingSources.size)
+                            },
+                        )
+                    }
+                }.joinToString(" / ")
+                if (result.settingsRestored) {
+                    applyRestoredAppSettings(
+                        missingSources = result.missingSources,
+                        message = restoreMessage,
+                    )
+                    refreshInstalledSources()
+                    updateCachePreferences(container.settingsStore.cachePreferences())
+                    if (_state.value.extensionRepositories.isNotEmpty()) {
+                        refreshExtensionIndex(silent = true)
+                    }
+                    ScheduledBackupWork.update(container.application, container.settingsStore.backupSchedule())
+                } else {
+                    _state.update {
+                        it.copy(
+                            anilistCustomLists = result.customLists,
+                            busy = false,
+                            message = restoreMessage,
+                        )
+                    }
                 }
             }.onFailure { error ->
                 Log.e(TAG, "AniList backup restore failed", error)
@@ -1824,6 +1841,7 @@ class MainViewModel(
                 showAppStatusBar = store.showAppStatusBar(),
                 dockAlignment = store.dockAlignment(),
                 dockIndicatorAnimation = store.dockIndicatorAnimation(),
+                catalogMode = store.catalogMode(),
                 libraryMode = store.libraryMode(),
                 libraryViewMode = store.libraryViewMode(),
                 libraryCoverColumns = store.libraryCoverColumns(),
@@ -1831,6 +1849,7 @@ class MainViewModel(
                 browseViewMode = store.browseViewMode(),
                 browseCoverColumns = store.browseCoverColumns(),
                 browseShowWholeCovers = store.browseShowWholeCovers(),
+                savedBrowseFilters = store.savedBrowseFilters(),
                 readerMode = store.readerMode(),
                 novelReaderPreferences = store.novelReaderPreferences(),
                 extensionRepositories = store.extensionRepositories(),
@@ -1839,6 +1858,10 @@ class MainViewModel(
                 readerPageGapLevel = store.readerPageGapLevel(),
                 showWebtoonChapterDividers = store.showWebtoonChapterDividers(),
                 readerScreenOrientation = store.readerScreenOrientation(),
+                readerDirection = store.readerDirection(),
+                readerBackground = store.readerBackground(),
+                readerFitMode = store.readerFitMode(),
+                readerKeepScreenOn = store.readerKeepScreenOn(),
                 chapterListStartsAtFirst = store.chapterListStartsAtFirst(),
                 chapterGroupPreferences = store.chapterGroupPreferences(),
                 keepNextTenDownloads = store.keepNextTenDownloads(),
