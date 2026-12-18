@@ -9,6 +9,7 @@ import com.tankobun.core.model.AnilistStatItem
 import com.tankobun.core.model.AnilistTitleLanguage
 import com.tankobun.core.model.CatalogMode
 import com.tankobun.core.model.CatalogSearchFilters
+import com.tankobun.core.model.ChapterRange
 import com.tankobun.core.model.PublicationYears
 import com.tankobun.core.model.ReaderMode
 import com.tankobun.app.state.SavedBrowseFilter
@@ -281,6 +282,11 @@ class SettingsStore(context: Context) {
             val years = if (yearsFrom == null && yearsTo == null) null else {
                 runCatching { PublicationYears(yearsFrom, yearsTo) }.getOrNull()
             }
+            val chaptersFrom = item.optionalInt("chapterFrom")
+            val chaptersTo = item.optionalInt("chapterTo")
+            val chapters = if (chaptersFrom == null && chaptersTo == null) null else {
+                runCatching { ChapterRange(chaptersFrom, chaptersTo) }.getOrNull()
+            }
             SavedBrowseFilter(
                 id = item.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null,
                 name = item.optString("name").trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null,
@@ -293,6 +299,7 @@ class SettingsStore(context: Context) {
                     statuses = item.stringSet("statuses"),
                     countries = item.stringSet("countries"),
                     years = years,
+                    chapters = chapters,
                 ),
                 staffName = item.optString("staffName").takeIf { it.isNotBlank() },
                 sort = item.optString("sort", "SEARCH_MATCH").ifBlank { "SEARCH_MATCH" },
@@ -315,6 +322,8 @@ class SettingsStore(context: Context) {
                 put("countries", org.json.JSONArray(filter.selection.countries.sorted()))
                 put("yearFrom", filter.selection.years?.from ?: org.json.JSONObject.NULL)
                 put("yearTo", filter.selection.years?.to ?: org.json.JSONObject.NULL)
+                put("chapterFrom", filter.selection.chapters?.from ?: org.json.JSONObject.NULL)
+                put("chapterTo", filter.selection.chapters?.to ?: org.json.JSONObject.NULL)
                 put("staffName", filter.staffName ?: "")
                 put("sort", filter.sort)
             })
