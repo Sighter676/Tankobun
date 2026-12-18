@@ -1265,6 +1265,11 @@
     <string name="filters_year_until">Through %1$d</string>
     <string name="filters_year_since">Since %1$d</string>
     <string name="filters_year_unlimited">No limit</string>
+    <string name="filters_chapters_range">Chapter count</string>
+    <string name="filters_chapters_from">Minimum chapters</string>
+    <string name="filters_chapters_to">Maximum chapters</string>
+    <string name="filters_chapters_hint">Set either limit or both. Titles without a reported chapter count are excluded.</string>
+    <string name="filters_chapters_invalid">Enter valid chapter counts and make sure the minimum is not greater than the maximum.</string>
     <string name="catalog_navigation">Navigation catalog</string>
     <string name="catalog_navigation_description">Choose how titles are ordered in Home, Browse and search. Reading sources and account sync are configured separately.</string>
     <string name="catalog_combined">Combined</string>
