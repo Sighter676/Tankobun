@@ -1258,6 +1258,9 @@ class MainViewModel(
                 return ExtensionUpdateResult.UPDATED
             }
             val request = ExtensionInstallRequest(entry.packageName, entry.name, apkUri.toString(), entry.versionCode, entry.versionName)
+            // Set the recovery marker before handing off to Android's installer. If ReadY dies
+            // while returning from the installer, the next launch can still quarantine this package.
+            container.extensionRecoveryStore.markUpdated(entry.packageName)
             val pending = PendingExtensionInstaller(request, kotlinx.coroutines.CompletableDeferred())
             pendingExtensionInstaller = pending
             _state.update { it.copy(extensionInstallRequest = request, message = string(R.string.msg_ready_to_install_extension, entry.name)) }
@@ -1275,6 +1278,7 @@ class MainViewModel(
     }
 
     fun extensionInstallerLaunchFailed() {
+        container.extensionRecoveryStore.markSessionStable()
         pendingExtensionInstaller?.result?.complete(ExtensionUpdateResult.FAILED)
         _state.update { it.copy(extensionInstallRequest = null, message = string(R.string.msg_extension_download_failed)) }
     }
@@ -1443,6 +1447,8 @@ class MainViewModel(
             if (updated) {
                 container.extensionRecoveryStore.markUpdated(request.packageName)
                 container.sourceHost.clearCache(request.packageName)
+            } else {
+                container.extensionRecoveryStore.markSessionStable()
             }
             _state.update { it.copy(
                 backupMissingSources = if (updated) it.backupMissingSources.filterNot { missing -> missing.packageName == request.packageName } else it.backupMissingSources,
