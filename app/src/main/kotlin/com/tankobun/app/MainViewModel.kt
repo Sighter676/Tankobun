@@ -2579,12 +2579,19 @@ class MainViewModel(
             val freshCache = if (force) {
                 null
             } else {
-                homeDataSource.cachedHomeFeed(
-                    genres = genres,
-                    includeAdult = includeAdult,
-                    freshOnly = true,
-                    mode = mode,
-                )
+                try {
+                    homeDataSource.cachedHomeFeed(
+                        genres = genres,
+                        includeAdult = includeAdult,
+                        freshOnly = true,
+                        mode = mode,
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Log.w(TAG, "Could not read the Home cache during startup", error)
+                    null
+                }
             }
             if (freshCache != null) {
                 if (_state.value.showNsfwContent == includeAdult && _state.value.catalogMode == mode) {
@@ -2596,12 +2603,19 @@ class MainViewModel(
                 return@launch
             }
 
-            val staleCache = homeDataSource.cachedHomeFeed(
-                genres = genres,
-                includeAdult = includeAdult,
-                freshOnly = false,
-                mode = mode,
-            )
+            val staleCache = try {
+                homeDataSource.cachedHomeFeed(
+                    genres = genres,
+                    includeAdult = includeAdult,
+                    freshOnly = false,
+                    mode = mode,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Could not read the stale Home cache during startup", error)
+                null
+            }
             if (_state.value.showNsfwContent == includeAdult && _state.value.catalogMode == mode) {
                 staleCache?.let(::applyHomeFeed)
             }
