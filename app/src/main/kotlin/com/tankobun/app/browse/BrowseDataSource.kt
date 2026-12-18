@@ -135,17 +135,22 @@ internal class BrowseDataSource(
             )
         } } }
         val requiresAniListMetadata = snapshot.browseSelection.years != null || snapshot.browseSelection.chapters != null
-        val requestedCatalogMode = if (snapshot.browseExcludedTags.isNotEmpty() || requiresAniListMetadata) {
-            com.tankobun.core.model.CatalogMode.ANILIST
+        // Metadata filters need both catalogs: MangaBaka can fill chapter/year values
+        // that AniList leaves blank. Its tag_not support also preserves NO-TAG filters.
+        val requestedCatalogMode = if (requiresAniListMetadata) {
+            com.tankobun.core.model.CatalogMode.COMBINED
         } else {
             snapshot.catalogMode
         }
         val pageResult = container.catalog.search(requestedMode = requestedCatalogMode, primary = primary, secondary = {
             val mbTaxonomyKnown = snapshot.catalogTaxonomy.tags.any { it.mangaBakaId != null }
-            if (!filters.canQueryMangaBaka && mbTaxonomyKnown) return@search AnilistMediaPage(emptyList(), page, false)
+            if ((!filters.canQueryMangaBaka || !excludedFilters.canQueryMangaBaka) && mbTaxonomyKnown) {
+                return@search AnilistMediaPage(emptyList(), page, false)
+            }
             container.mangaBakaRepository.search(query = query, page = page, limit = BROWSE_RESULTS_PAGE_SIZE,
                 includeAdult = snapshot.showNsfwContent, staff = staffName,
-                tagIds = filters.mangaBakaTagIds, selection = snapshot.browseSelection,
+                tagIds = filters.mangaBakaTagIds, excludedTagIds = excludedFilters.mangaBakaTagIds,
+                selection = snapshot.browseSelection,
                 oneShotTagId = snapshot.catalogTaxonomy.resolve("One Shot")?.mangaBakaId,
                 genres = if (mbTaxonomyKnown) emptySet() else snapshot.browseGenres.map(snapshot.catalogTaxonomy::label).toSet(),
                 tags = if (mbTaxonomyKnown) emptySet() else snapshot.browseTags.map(snapshot.catalogTaxonomy::label).toSet(),
