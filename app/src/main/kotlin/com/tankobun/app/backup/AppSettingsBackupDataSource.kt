@@ -47,34 +47,8 @@ internal data class AppSettingsBackupRestoreResult(
 internal class AppSettingsBackupDataSource(
     private val container: AppContainer,
 ) {
-    suspend fun buildCloudSnapshot(snapshot: TankobunUiState): String = withContext(Dispatchers.IO) {
-        JSONObject()
-            .put("type", CLOUD_BACKUP_TYPE)
-            .put("version", CLOUD_BACKUP_VERSION)
-            .put("settings", settingsJson(snapshot, includeProfileImages = false).apply {
-                remove("backupSchedule")
-                remove("backupContent")
-                remove("scheduledBackupRetentionCount")
-            })
-            .put("sources", cloudSourcesJson(snapshot))
-            .put("localProgress", cloudLocalProgressJson())
-            .toString(JSON_INDENT)
-    }
 
-    suspend fun restoreCloudSnapshot(payloadJson: String) {
-        val root = JSONObject(payloadJson)
-        check(root.optString("type") == CLOUD_BACKUP_TYPE) { "Unsupported ReadY cloud backup" }
-        check(root.optInt("version") in 1..CLOUD_BACKUP_VERSION) { "Unsupported ReadY cloud backup version" }
-        val settings = root.optJSONObject("settings") ?: JSONObject()
-        val sources = root.optJSONObject("sources") ?: JSONObject()
-        container.settingsStore.withCloudRestore {
-            restoreSettings(settings)
-            restoreSourcePreferences(sources)
-        }
-        restoreCloudLocalProgress(root.optJSONArray("localProgress"))
-    }
-
-    private suspend fun cloudLocalProgressJson(): JSONArray {
+    private suspend fun localProgressJson(): JSONArray {
         val progress = container.database.withTransaction {
             val rows = container.database.progressDao().allProgress().map { it.toModel() }
             val mediaIds = rows.map { it.mediaId }.distinct()
@@ -97,7 +71,7 @@ internal class AppSettingsBackupDataSource(
         }
     }
 
-    private suspend fun restoreCloudLocalProgress(items: JSONArray?) {
+    private suspend fun restoreLocalProgress(items: JSONArray?) {
         if (items == null || items.length() == 0) return
         val now = System.currentTimeMillis()
         container.database.withTransaction {
@@ -130,15 +104,6 @@ internal class AppSettingsBackupDataSource(
             }
         }
     }
-
-    private fun cloudSourcesJson(snapshot: TankobunUiState): JSONObject =
-        JSONObject()
-            .put("extensionRepositoryUrl", snapshot.extensionRepositoryUrl)
-            .put("extensionRepositories", JSONArray(snapshot.extensionRepositories))
-            .put("extensionRepositoryNames", JSONObject(snapshot.extensionRepositoryNames))
-            .put("hiddenExtensionRepositories", snapshot.hiddenExtensionRepositories.sorted().toJsonArray())
-            .put("sourceLanguages", snapshot.sourceLanguages.sorted().toJsonArray())
-            .put("disabledSourceKeys", snapshot.disabledSourceKeys.sorted().toJsonArray())
 
     suspend fun saveBackup(uri: Uri, snapshot: TankobunUiState): Int = withContext(Dispatchers.IO) {
         val payload = buildJson(snapshot).toString(JSON_INDENT)
@@ -180,18 +145,20 @@ internal class AppSettingsBackupDataSource(
 
         val sources = root.optJSONObject("sources") ?: JSONObject()
         restoreSourcePreferences(sources)
+        restoreLocalProgress(root.optJSONArray("localProgress"))
         AppSettingsBackupRestoreResult(
             missingSources = missingSources(sources),
         )
     }
 
-    private fun buildJson(snapshot: TankobunUiState): JSONObject =
+    private suspend fun buildJson(snapshot: TankobunUiState): JSONObject =
         JSONObject()
             .put("type", BACKUP_TYPE)
             .put("version", BACKUP_VERSION)
             .put("createdAtEpochMillis", System.currentTimeMillis())
             .put("settings", settingsJson(snapshot))
             .put("sources", sourcesJson(snapshot))
+            .put("localProgress", localProgressJson())
 
     private fun settingsJson(snapshot: TankobunUiState, includeProfileImages: Boolean = true): JSONObject =
         JSONObject()
@@ -443,6 +410,7 @@ internal class AppSettingsBackupDataSource(
             browseViewMode = store.browseViewMode(),
             browseCoverColumns = store.browseCoverColumns(),
             browseShowWholeCovers = store.browseShowWholeCovers(),
+            savedBrowseFilters = store.savedBrowseFilters(),
             readerMode = store.readerMode(),
             novelReaderPreferences = store.novelReaderPreferences(),
             extensionRepositories = store.extensionRepositories(),
@@ -547,8 +515,6 @@ internal class AppSettingsBackupDataSource(
     private companion object {
         const val BACKUP_TYPE = "tankobun.app-settings"
         const val BACKUP_VERSION = 4
-        const val CLOUD_BACKUP_TYPE = "ready.cloud-settings"
-        const val CLOUD_BACKUP_VERSION = 1
         const val JSON_INDENT = 2
     }
 
