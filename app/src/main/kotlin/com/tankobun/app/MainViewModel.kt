@@ -6,6 +6,7 @@ import com.tankobun.core.model.supports
 
 import com.tankobun.app.backup.BackupDataSource
 import com.tankobun.app.backup.AppSettingsBackupDataSource
+import com.tankobun.app.backup.ReadyCloudSyncDataSource
 import com.tankobun.app.backup.isDue
 import com.tankobun.app.backup.isBackupDocumentProviderAvailable
 import com.tankobun.app.backup.pruneScheduledBackups as pruneScheduledBackupFiles
@@ -248,6 +249,8 @@ class MainViewModel(
     private val aniListDataSource = AniListDataSource(container, cachePolicy)
     private val backupDataSource = BackupDataSource(container)
     private val appSettingsBackupDataSource = AppSettingsBackupDataSource(container)
+    private val readyCloudSyncDataSource = ReadyCloudSyncDataSource(container)
+    private var readyCloudSyncJob: Job? = null
     private val recommendationShareDataSource = RecommendationShareDataSource(container)
     private val cacheStorageDataSource = CacheStorageDataSource(container)
     private val downloadDataSource = DownloadDataSource(container)
@@ -304,6 +307,8 @@ class MainViewModel(
     private val _state = MutableStateFlow(
         TankobunUiState(
             loggedIn = initialAccessToken != null,
+            cloudSyncConfigured = readyCloudSyncDataSource.isConfigured,
+            cloudSyncLastAtEpochMillis = container.settingsStore.cloudLastSyncedAtEpochMillis(),
             clientConfigured = BuildConfig.ANILIST_CLIENT_ID.isNotBlank(),
             catalogMode = container.settingsStore.effectiveCatalogMode(),
             betaNovelReaderEnabled = container.settingsStore.betaNovelReaderEnabled(),
@@ -419,6 +424,7 @@ class MainViewModel(
         if (_state.value.loggedIn) {
             refreshAniListViewer()
             processPendingAniListSync()
+            syncReadyCloudSettings()
         }
         checkForAppUpdateIfDue()
     }
@@ -456,6 +462,7 @@ class MainViewModel(
                 message = string(R.string.msg_anilist_connected),
             )
         }
+        syncReadyCloudSettings()
         if (!shouldGuideMerge) {
             container.settingsStore.saveLibraryMode(LibraryMode.ANILIST)
             _state.update { it.copy(libraryMode = LibraryMode.ANILIST) }
@@ -1529,9 +1536,134 @@ class MainViewModel(
         requestLibraryRefresh(automatic = false)
     }
 
+    fun syncReadYCloudNow() {
+        syncReadyCloudSettings()
+    }
+
+    private fun syncReadyCloudSettings() {
+        if (!readyCloudSyncDataSource.isConfigured) {
+            _state.update { it.copy(cloudSyncConfigured = false) }
+            return
+        }
+        val accessToken = container.tokenStore.accessToken() ?: return
+        if (readyCloudSyncJob?.isActive == true) return
+
+        readyCloudSyncJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    cloudSyncConfigured = true,
+                    cloudSyncInProgress = true,
+                    cloudSyncError = null,
+                )
+            }
+            try {
+                val remote = readyCloudSyncDataSource.pull(accessToken)
+                val lastSyncedAt = container.settingsStore.cloudLastSyncedAtEpochMillis()
+                val localModifiedAt = container.settingsStore.cloudLocalModifiedAtEpochMillis()
+                val shouldUploadLocal = remote == null || (
+                    lastSyncedAt > 0L &&
+                        localModifiedAt > lastSyncedAt &&
+                        (remote.updatedAtEpochMillis <= lastSyncedAt || localModifiedAt > remote.updatedAtEpochMillis)
+                    )
+
+                if (shouldUploadLocal) {
+                    val payload = appSettingsBackupDataSource.buildCloudSnapshot(_state.value)
+                    val saved = readyCloudSyncDataSource.push(accessToken, payload)
+                    container.settingsStore.markCloudSyncCompleted(saved.updatedAtEpochMillis)
+                    _state.update {
+                        it.copy(
+                            cloudSyncLastAtEpochMillis = saved.updatedAtEpochMillis,
+                            cloudSyncError = null,
+                        )
+                    }
+                } else if (remote != null && (lastSyncedAt <= 0L || remote.updatedAtEpochMillis > lastSyncedAt)) {
+                    withContext(Dispatchers.IO) {
+                        appSettingsBackupDataSource.restoreCloudSnapshot(remote.payloadJson)
+                    }
+                    container.settingsStore.markCloudSyncCompleted(remote.updatedAtEpochMillis)
+                    applyCloudSyncedSettingsToState()
+                    _state.update {
+                        it.copy(
+                            cloudSyncLastAtEpochMillis = remote.updatedAtEpochMillis,
+                            cloudSyncError = null,
+                        )
+                    }
+                    refreshInstalledSources()
+                } else {
+                    val syncTimestamp = remote?.updatedAtEpochMillis ?: lastSyncedAt
+                    if (syncTimestamp > 0L) container.settingsStore.markCloudSyncCompleted(syncTimestamp)
+                    _state.update { it.copy(cloudSyncLastAtEpochMillis = syncTimestamp) }
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                Log.w(TAG, "ReadY cloud sync failed", error)
+                _state.update {
+                    it.copy(cloudSyncError = error.message ?: "Cloud sync failed")
+                }
+            } finally {
+                _state.update { it.copy(cloudSyncInProgress = false) }
+            }
+        }
+    }
+
+    private fun applyCloudSyncedSettingsToState() {
+        val store = container.settingsStore
+        _state.update {
+            it.copy(
+                catalogMode = store.effectiveCatalogMode(),
+                libraryMode = store.libraryMode(),
+                cachePreferences = store.cachePreferences(),
+                themePreference = store.themePreference(),
+                appLanguage = store.appLanguage(),
+                ignoreDisplayCutout = store.ignoreDisplayCutout(),
+                showAppStatusBar = store.showAppStatusBar(),
+                dockAlignment = store.dockAlignment(),
+                dockIndicatorAnimation = store.dockIndicatorAnimation(),
+                libraryViewMode = store.libraryViewMode(),
+                libraryCoverColumns = store.libraryCoverColumns(),
+                libraryShowWholeCovers = store.libraryShowWholeCovers(),
+                browseViewMode = store.browseViewMode(),
+                browseCoverColumns = store.browseCoverColumns(),
+                browseShowWholeCovers = store.browseShowWholeCovers(),
+                savedBrowseFilters = store.savedBrowseFilters(),
+                readerMode = store.readerMode(),
+                novelReaderPreferences = store.novelReaderPreferences(),
+                readerPageGapLevel = store.readerPageGapLevel(),
+                showWebtoonChapterDividers = store.showWebtoonChapterDividers(),
+                readerScreenOrientation = store.readerScreenOrientation(),
+                readerDirection = store.readerDirection(),
+                readerBackground = store.readerBackground(),
+                readerFitMode = store.readerFitMode(),
+                readerKeepScreenOn = store.readerKeepScreenOn(),
+                chapterListStartsAtFirst = store.chapterListStartsAtFirst(),
+                chapterGroupPreferences = store.chapterGroupPreferences(),
+                keepNextTenDownloads = store.keepNextTenDownloads(),
+                newChapterChecksEnabled = store.newChapterChecksEnabled(),
+                showNsfwContent = store.showNsfwContent(),
+                anilistScoreFormat = store.anilistScoreFormat(),
+                anilistTitleLanguage = store.anilistTitleLanguage(),
+                anilistAutoSaveTrackingChanges = store.anilistAutoSaveTrackingChanges(),
+                anilistAutoSyncReaderProgress = store.anilistAutoSyncReaderProgress(),
+                anilistRefreshLibraryOnOpen = store.anilistRefreshLibraryOnOpen(),
+                anilistSyncManualReadProgress = store.anilistSyncManualReadProgress(),
+                autoUpdateStatusFromReading = store.autoUpdateStatusFromReading(),
+                anilistCustomLists = store.anilistCustomLists(),
+                localReadingActivity = store.localReadingActivity(),
+                sourceLanguages = store.sourceLanguages(),
+                disabledSourceKeys = store.disabledSourceKeys(),
+                extensionRepositoryUrl = store.extensionRepositoryUrl(),
+                extensionRepositories = store.extensionRepositories(),
+                extensionRepositoryNames = store.extensionRepositoryNames(),
+                hiddenExtensionRepositories = store.hiddenExtensionRepositories(),
+            )
+        }
+    }
+
     fun onAppForegrounded() {
         _state.update { it.copy(mangaBakaAccountName = container.tokenStore.mangaBakaName()) }
         container.mangaBakaTracking.schedule()
+        syncReadyCloudSettings()
         val due = libraryRefreshGate.onForeground(android.os.SystemClock.elapsedRealtime())
         if (due && _state.value.anilistRefreshLibraryOnOpen) requestLibraryRefresh(automatic = true)
     }
@@ -1539,6 +1671,7 @@ class MainViewModel(
     fun onAppBackgrounded() {
         libraryRefreshGate.onBackground(android.os.SystemClock.elapsedRealtime())
         container.extensionRecoveryStore.markSessionStable()
+        syncReadyCloudSettings()
     }
 
     fun setAnilistRefreshLibraryOnOpen(enabled: Boolean) {
