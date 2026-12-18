@@ -1701,7 +1701,9 @@ class MainViewModel(
 
     fun onAppBackgrounded() {
         libraryRefreshGate.onBackground(android.os.SystemClock.elapsedRealtime())
-        container.extensionRecoveryStore.markSessionStable()
+        if (extensionInstallJob?.isActive != true && pendingExtensionInstaller == null) {
+            container.extensionRecoveryStore.markSessionStable()
+        }
         syncReadyCloudSettings()
     }
 
