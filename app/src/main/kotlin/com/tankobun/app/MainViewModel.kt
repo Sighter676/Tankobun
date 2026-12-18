@@ -4485,9 +4485,7 @@ class MainViewModel(
                             diagnosticNoReadableChapters = string(R.string.source_picker_no_readable_chapters),
                             diagnosticDetail = { error -> sourcePickerDiagnosticDetail(localizedContext(), error) },
                             onUpdate = { update -> publishSourcePickerUpdate(requestId, media.id, update) },
-                        ).also { verified ->
-                            sourceDataSource.cacheVerifiedMatches(media.id, verified.matches)
-                        }
+                        )
                 } else {
                     sourceDataSource.searchVerifiedMatches(
                         media = media,
@@ -4503,6 +4501,9 @@ class MainViewModel(
                     )
                 }
                 if (!isActiveSourcePickerRequest(requestId, media.id)) return@launch
+                // Persist matches from edited-title searches too, so Browse's chapter
+                // filters can reuse the same verified source chapter lists.
+                sourceDataSource.cacheVerifiedMatches(media.id, verified.matches)
                 val independentProviderCounts = verified.matches
                     .distinctBy { it.source.packageName }
                     .mapNotNull { match -> verified.chapterCounts[match.sourceMatchKey()] }
