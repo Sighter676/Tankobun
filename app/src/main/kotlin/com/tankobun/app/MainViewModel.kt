@@ -4868,10 +4868,7 @@ class MainViewModel(
             openPreviousChapter()
             return
         }
-        if (delta > 0 && targetIndex > pages.lastIndex) {
-            openNextChapter()
-            return
-        }
+        if (delta > 0 && targetIndex > pages.lastIndex) return
         val nextIndex = targetIndex.coerceIn(0, pages.lastIndex)
         if (nextIndex == snapshot.currentPageIndex) return
         setReaderPage(nextIndex)
