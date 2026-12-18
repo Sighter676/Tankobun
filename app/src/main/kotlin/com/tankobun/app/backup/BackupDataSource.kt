@@ -11,6 +11,7 @@ import com.tankobun.core.database.toModel
 import com.tankobun.core.model.AnilistScoreFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.OutputStreamWriter
 import java.io.ByteArrayInputStream
 
 internal data class BackupRestoreResult(
@@ -62,23 +63,26 @@ internal class BackupDataSource(
             container.database.listEntryDao().cachedEntries().mapNotNull { entry -> media[entry.mediaId]?.let { LibraryItem(it.toModel(), entry.toModel()) } }
         }
         val mediaIds = items.map { it.media.id }.toSet()
-        val payload = buildTankobunLibraryBackupJson(
-            items = items,
-            scoreFormat = snapshot.anilistScoreFormat,
-            titleLanguage = snapshot.anilistTitleLanguage,
-            customLists = snapshot.anilistCustomLists,
-            sourceBindings = container.database.sourceBindingDao()
-                .cachedBindings()
-                .map { it.toModel() }
-                .filter { it.mediaId in mediaIds },
-            progress = container.database.progressDao()
-                .allProgress()
-                .map { it.toModel() }
-                .filter { it.mediaId in mediaIds },
-        )
-        container.application.contentResolver.openOutputStream(uri, "wt").use { output ->
-            checkNotNull(output) { "Could not open backup destination" }
-            output.write(payload.toByteArray(Charsets.UTF_8))
+        val sourceBindings = container.database.sourceBindingDao()
+            .cachedBindings()
+            .map { it.toModel() }
+            .filter { it.mediaId in mediaIds }
+        val progress = container.database.progressDao()
+            .allProgress()
+            .map { it.toModel() }
+            .filter { it.mediaId in mediaIds }
+        val output = container.application.contentResolver.openOutputStream(uri, "wt")
+            ?: error("Could not open backup destination")
+        OutputStreamWriter(output, Charsets.UTF_8).buffered().use { writer ->
+            writeTankobunLibraryBackupJson(
+                writer = writer,
+                items = items,
+                scoreFormat = snapshot.anilistScoreFormat,
+                titleLanguage = snapshot.anilistTitleLanguage,
+                customLists = snapshot.anilistCustomLists,
+                sourceBindings = sourceBindings,
+                progress = progress,
+            )
         }
         items.size
     }
