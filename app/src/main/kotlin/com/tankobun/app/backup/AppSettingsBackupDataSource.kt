@@ -514,7 +514,7 @@ internal class AppSettingsBackupDataSource(
 
     private companion object {
         const val BACKUP_TYPE = "tankobun.app-settings"
-        const val BACKUP_VERSION = 4
+        const val BACKUP_VERSION = 5
         const val JSON_INDENT = 2
     }
 
