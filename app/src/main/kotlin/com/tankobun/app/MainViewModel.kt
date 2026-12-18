@@ -750,6 +750,9 @@ class MainViewModel(
                 disabledSourceKeys = _state.value.disabledSourceKeys,
             )
             // While the novel reader beta is off, installed novel sources stay on the device but out of sight.
+            container.extensionRecoveryStore.recoveredPackageName()?.let { packageName ->
+                _state.update { it.copy(message = "ReadY disabled extension $packageName after an interrupted launch to prevent a crash loop. You can retry or uninstall it in Sources settings.") }
+            }
             val novelsEnabled = container.settingsStore.betaNovelReaderEnabled()
             val hiddenSources = if (novelsEnabled) emptyList() else installedState.allSources.filter { it.isNovelSource() }
             val sourceState = if (novelsEnabled) installedState else installedState.copy(
@@ -773,6 +776,7 @@ class MainViewModel(
                     allInstalledSources = sourceState.allSources,
                     betaHiddenSources = hiddenSources,
                     untrustedExtensions = sourceState.untrustedExtensions,
+                    quarantinedExtensionPackages = sourceState.quarantinedPackages,
                     installedSources = preferredSources,
                     selectedSourceId = selectedSource?.id ?: selectedSourceId.takeIf { keepMissingBoundSource },
                     selectedSourcePackageName = selectedSource?.packageName
@@ -1113,6 +1117,12 @@ class MainViewModel(
         }
     }
 
+
+    fun retryQuarantinedExtension(packageName: String) {
+        container.extensionRecoveryStore.retry(packageName)
+        refreshInstalledSources()
+    }
+
     fun removePrivateExtension(packageName: String) {
         if (extensionInstallJob?.isActive == true) return
         viewModelScope.launch {
@@ -1125,6 +1135,7 @@ class MainViewModel(
                     return@launch
                 }
                 extensionDataSource.removePrivateExtension(packageName)
+                container.extensionRecoveryStore.forget(packageName)
                 container.sourceHost.clearCache(packageName)
                 _state.update { it.copy(message = string(R.string.sources_private_removed)) }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
@@ -1218,6 +1229,7 @@ class MainViewModel(
             withContext(Dispatchers.IO) { extensionDataSource.repositoryTrust.verifyEntry(entry) }
             if (plugin != null) {
                 com.tankobun.core.extensions.novel.LnReaderPluginStore(container.application).install(plugin, container.okHttpClient, container.application)
+                container.extensionRecoveryStore.markUpdated(entry.packageName)
                 container.sourceHost.clearCache(entry.packageName)
                 _state.update { it.copy(message = string(R.string.msg_updated_extension, entry.name, plugin.version),
                     backupMissingSources = it.backupMissingSources.filterNot { missing -> missing.packageName == entry.packageName }) }
@@ -1227,6 +1239,7 @@ class MainViewModel(
             val apkUri = extensionDataSource.downloadExtensionApk(extensionApkUrl(entry), entry)
             if (!withContext(kotlinx.coroutines.Dispatchers.IO) { extensionDataSource.usesAndroidInstaller(entry.packageName) }) {
                 extensionDataSource.installPrivateExtension(apkUri, entry)
+                container.extensionRecoveryStore.markUpdated(entry.packageName)
                 container.sourceHost.clearCache(entry.packageName)
                 _state.update { it.copy(message = string(R.string.msg_updated_extension, entry.name, entry.versionName),
                     backupMissingSources = it.backupMissingSources.filterNot { missing -> missing.packageName == entry.packageName }) }
@@ -1416,7 +1429,10 @@ class MainViewModel(
             }
             val version = installed
             val updated = (version?.versionCode ?: -1) >= request.expectedVersionCode
-            if (updated) container.sourceHost.clearCache(request.packageName)
+            if (updated) {
+                container.extensionRecoveryStore.markUpdated(request.packageName)
+                container.sourceHost.clearCache(request.packageName)
+            }
             _state.update { it.copy(
                 backupMissingSources = if (updated) it.backupMissingSources.filterNot { missing -> missing.packageName == request.packageName } else it.backupMissingSources,
                 message = when {
@@ -1521,6 +1537,7 @@ class MainViewModel(
 
     fun onAppBackgrounded() {
         libraryRefreshGate.onBackground(android.os.SystemClock.elapsedRealtime())
+        container.extensionRecoveryStore.markSessionStable()
     }
 
     fun setAnilistRefreshLibraryOnOpen(enabled: Boolean) {
