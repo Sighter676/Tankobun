@@ -74,7 +74,7 @@ internal class AppSettingsBackupDataSource(
         restoreCloudLocalProgress(root.optJSONArray("localProgress"))
     }
 
-    private fun cloudLocalProgressJson(): JSONArray {
+    private suspend fun cloudLocalProgressJson(): JSONArray {
         val progress = container.database.withTransaction {
             val rows = container.database.progressDao().allProgress().map { it.toModel() }
             val mediaIds = rows.map { it.mediaId }.distinct()
