@@ -1,6 +1,9 @@
 package com.tankobun.app.backup
 
+import androidx.room.withTransaction
 import com.tankobun.core.extensions.readingContentKind
+import com.tankobun.core.database.toEntity
+import com.tankobun.core.database.toModel
 import android.net.Uri
 import com.tankobun.app.AppContainer
 import com.tankobun.app.AppLanguage
@@ -44,21 +47,21 @@ internal data class AppSettingsBackupRestoreResult(
 internal class AppSettingsBackupDataSource(
     private val container: AppContainer,
 ) {
-    fun buildCloudSnapshot(snapshot: TankobunUiState): String =
+    suspend fun buildCloudSnapshot(snapshot: TankobunUiState): String = withContext(Dispatchers.IO) {
         JSONObject()
             .put("type", CLOUD_BACKUP_TYPE)
             .put("version", CLOUD_BACKUP_VERSION)
-            .put("settings", settingsJson(snapshot).apply {
+            .put("settings", settingsJson(snapshot, includeProfileImages = false).apply {
                 remove("backupSchedule")
                 remove("backupContent")
                 remove("scheduledBackupRetentionCount")
-                remove("customProfileAvatar")
-                remove("customProfileBanner")
             })
             .put("sources", cloudSourcesJson(snapshot))
+            .put("localProgress", cloudLocalProgressJson())
             .toString(JSON_INDENT)
+    }
 
-    fun restoreCloudSnapshot(payloadJson: String) {
+    suspend fun restoreCloudSnapshot(payloadJson: String) {
         val root = JSONObject(payloadJson)
         check(root.optString("type") == CLOUD_BACKUP_TYPE) { "Unsupported ReadY cloud backup" }
         check(root.optInt("version") in 1..CLOUD_BACKUP_VERSION) { "Unsupported ReadY cloud backup version" }
@@ -67,6 +70,64 @@ internal class AppSettingsBackupDataSource(
         container.settingsStore.withCloudRestore {
             restoreSettings(settings)
             restoreSourcePreferences(sources)
+        }
+        restoreCloudLocalProgress(root.optJSONArray("localProgress"))
+    }
+
+    private fun cloudLocalProgressJson(): JSONArray {
+        val progress = container.database.withTransaction {
+            val rows = container.database.progressDao().allProgress().map { it.toModel() }
+            val mediaIds = rows.map { it.mediaId }.distinct()
+            val media = container.database.mediaDao().cachedMedia(mediaIds)
+                .associate { entity -> entity.id to entity.toModel() }
+            val bindings = container.database.sourceBindingDao().cachedBindings()
+                .map { it.toModel() }
+                .associateBy { it.mediaId }
+            Triple(rows, media, bindings)
+        }
+        val (rows, mediaById, bindingsByMediaId) = progress
+        return JSONArray().apply {
+            rows.groupBy { it.mediaId }.toSortedMap().forEach { (mediaId, itemProgress) ->
+                val media = mediaById[mediaId] ?: return@forEach
+                put(JSONObject()
+                    .put("media", media.toJson())
+                    .put("sourceBinding", bindingsByMediaId[mediaId]?.toJson())
+                    .put("progress", JSONArray().apply { itemProgress.forEach { put(it.toJson()) } }))
+            }
+        }
+    }
+
+    private suspend fun restoreCloudLocalProgress(items: JSONArray?) {
+        if (items == null || items.length() == 0) return
+        val now = System.currentTimeMillis()
+        container.database.withTransaction {
+            for (index in 0 until items.length()) {
+                val item = items.optJSONObject(index) ?: continue
+                val mediaJson = item.optJSONObject("media") ?: continue
+                val media = container.catalogIdentity.resolve(mediaJson.toMedia())
+                container.database.mediaDao().upsertMedia(media.toEntity(now))
+
+                item.optJSONObject("sourceBinding")?.let { bindingJson ->
+                    val incoming = runCatching { bindingJson.toSourceBinding().copy(mediaId = media.id) }.getOrNull()
+                    if (incoming != null) {
+                        val existing = container.database.sourceBindingDao().bindingForMedia(media.id)?.toModel()
+                        if (existing == null || incoming.selectedAtEpochMillis >= existing.selectedAtEpochMillis) {
+                            container.database.sourceBindingDao().upsertBinding(incoming.toEntity())
+                        }
+                    }
+                }
+
+                val progress = item.optJSONArray("progress") ?: continue
+                for (progressIndex in 0 until progress.length()) {
+                    val progressJson = progress.optJSONObject(progressIndex) ?: continue
+                    val incoming = runCatching { progressJson.toProgress().copy(mediaId = media.id) }.getOrNull() ?: continue
+                    val existing = container.database.progressDao()
+                        .progressForChapter(media.id, incoming.chapterUrl)?.toModel()
+                    if (existing == null || incoming.updatedAtEpochMillis >= existing.updatedAtEpochMillis) {
+                        container.database.progressDao().upsertProgress(incoming.toEntity())
+                    }
+                }
+            }
         }
     }
 
@@ -132,7 +193,7 @@ internal class AppSettingsBackupDataSource(
             .put("settings", settingsJson(snapshot))
             .put("sources", sourcesJson(snapshot))
 
-    private fun settingsJson(snapshot: TankobunUiState): JSONObject =
+    private fun settingsJson(snapshot: TankobunUiState, includeProfileImages: Boolean = true): JSONObject =
         JSONObject()
             .put("imageCacheLimitMiB", snapshot.cachePreferences.imageLimitMiB)
             .put("navigationCacheRetentionDays", snapshot.cachePreferences.navigationRetentionDays)
@@ -185,8 +246,12 @@ internal class AppSettingsBackupDataSource(
             .put("scheduledBackupRetentionCount", snapshot.scheduledBackupRetentionCount)
             .put("localReadingActivity", localReadingActivityJson(snapshot.localReadingActivity))
             .put("savedBrowseFilters", savedBrowseFiltersJson(snapshot))
-            .put("customProfileAvatar", profileImageBase64(snapshot.customProfileAvatarUri) ?: JSONObject.NULL)
-            .put("customProfileBanner", profileImageBase64(snapshot.customProfileBannerUri) ?: JSONObject.NULL)
+            .apply {
+                if (includeProfileImages) {
+                    put("customProfileAvatar", profileImageBase64(snapshot.customProfileAvatarUri) ?: JSONObject.NULL)
+                    put("customProfileBanner", profileImageBase64(snapshot.customProfileBannerUri) ?: JSONObject.NULL)
+                }
+            }
 
     private fun savedBrowseFiltersJson(snapshot: TankobunUiState): JSONArray =
         JSONArray().apply {
