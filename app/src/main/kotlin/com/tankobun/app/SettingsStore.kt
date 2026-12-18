@@ -23,7 +23,8 @@ class SettingsStore(context: Context) {
     private val cloudSettingsChangeListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (!applyingCloudRestore && key != KEY_READY_CLOUD_LOCAL_MODIFIED_AT &&
-                key != KEY_READY_CLOUD_LAST_SYNC_AT && key != KEY_READY_CLOUD_INITIALIZED
+                key != KEY_READY_CLOUD_LAST_SYNC_AT && key != KEY_READY_CLOUD_INITIALIZED &&
+                key != KEY_READY_CLOUD_ACCOUNT_KEY
             ) {
                 preferences.edit().putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, System.currentTimeMillis()).apply()
             }
