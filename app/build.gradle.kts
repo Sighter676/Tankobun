@@ -88,7 +88,11 @@ android {
         testInstrumentationRunner = "com.tankobun.app.NovelCompatibilityInstrumentation"
 
         val clientId = configValue("anilistClientId", "ANILIST_CLIENT_ID")
+        val readyCloudUrl = configValue("readyCloudUrl", "READY_CLOUD_URL").trimEnd('/')
+        val readyCloudAnonKey = configValue("readyCloudAnonKey", "READY_CLOUD_ANON_KEY")
         buildConfigField("String", "ANILIST_CLIENT_ID", "\"$clientId\"")
+        buildConfigField("String", "READY_CLOUD_URL", buildConfigString(readyCloudUrl))
+        buildConfigField("String", "READY_CLOUD_ANON_KEY", buildConfigString(readyCloudAnonKey))
         buildConfigField("String", "ANILIST_REDIRECT_URI", "\"ready://auth/anilist\"")
         buildConfigField("String", "UPDATE_MANIFEST_URL", buildConfigString(updateManifestUrl))
     }
