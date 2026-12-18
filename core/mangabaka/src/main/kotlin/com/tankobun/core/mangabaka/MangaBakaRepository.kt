@@ -37,8 +37,9 @@ class MangaBakaRepository(
     }
 
     internal suspend fun request(path: String, params: List<Pair<String, String>> = emptyList(), token: String? = null,
-        method: String = "GET", body: JsonElement? = null, forceRefresh: Boolean = false): JsonObject = withContext(Dispatchers.IO) {
-        if (!enabled()) throw MangaBakaDisabledException()
+        method: String = "GET", body: JsonElement? = null, forceRefresh: Boolean = false,
+        allowWhenDisabled: Boolean = false): JsonObject = withContext(Dispatchers.IO) {
+        if (!enabled() && !allowWhenDisabled) throw MangaBakaDisabledException()
         val url = baseUrl.toHttpUrl().newBuilder().addPathSegments(path.trimStart('/')).apply {
             params.forEach { (key, value) -> addQueryParameter(key, value) }
         }.build()
@@ -86,8 +87,8 @@ class MangaBakaRepository(
         }
     }
 
-    suspend fun tags(forceRefresh: Boolean = false): List<CatalogTag> = withContext(Dispatchers.Default) {
-        val rows = request("v1/tags", forceRefresh = forceRefresh).array("data").mapNotNull { it as? JsonObject }
+    suspend fun tags(forceRefresh: Boolean = false, allowWhenDisabled: Boolean = false): List<CatalogTag> = withContext(Dispatchers.Default) {
+        val rows = request("v1/tags", forceRefresh = forceRefresh, allowWhenDisabled = allowWhenDisabled).array("data").mapNotNull { it as? JsonObject }
             .filter { it.number("merged_with") == null }
         val byId = rows.mapNotNull { row -> row.number("id")?.toInt()?.let { it to row } }.toMap()
         rows.mapNotNull { row ->
@@ -116,6 +117,7 @@ class MangaBakaRepository(
         tagIds: Set<Int> = emptySet(), oneShotTagId: Int? = null,
         selection: CatalogSearchFilters = CatalogSearchFilters(setOfNotNull(format), setOfNotNull(status), setOfNotNull(country), year?.let { PublicationYears(it, it) }),
         excludedTagIds: Set<Int> = emptySet(),
+        allowWhenDisabled: Boolean = false,
     ): AnilistMediaPage {
         val branches = selection.mangaBakaBranches()
         if (branches.isEmpty()) return AnilistMediaPage(emptyList(), page, false)
@@ -131,7 +133,7 @@ class MangaBakaRepository(
         selection.years?.to?.let { common += "published_start_date_upper" to "$it-12-31" }
         val names = genres + tags
         val needsOneShot = branches.any { it.oneShot != null }
-        val available = if (names.isNotEmpty() || (needsOneShot && oneShotTagId == null)) this.tags() else emptyList()
+        val available = if (names.isNotEmpty() || (needsOneShot && oneShotTagId == null)) this.tags(allowWhenDisabled = allowWhenDisabled) else emptyList()
         val resolvedIds = tagIds.toMutableSet()
         for (name in names) {
             val matches = available.filter { it.name.catalogNameKey() == name.catalogNameKey() }
@@ -149,11 +151,11 @@ class MangaBakaRepository(
             branch.types.sorted().forEach { params += "type" to it }
             if (branch.excludeNovels) params += "type_not" to "novel"
             branch.oneShot?.let { params += (if (it) "tag" else "tag_not") to oneShotId.toString() }
-            mapPage(request("v2/series/search", params), page, includeAdult)
+            mapPage(request("v2/series/search", params, allowWhenDisabled = allowWhenDisabled), page, includeAdult)
         }
         val media = results.flatMap { it.media }.distinctBy { it.id }
         val enrichedMedia = if (selection.chapters != null) {
-            enrichMissingChapterCounts(media, includeAdult)
+            enrichMissingChapterCounts(media, includeAdult, allowWhenDisabled)
         } else {
             media
         }
@@ -168,6 +170,7 @@ class MangaBakaRepository(
     private suspend fun enrichMissingChapterCounts(
         media: List<AnilistMedia>,
         includeAdult: Boolean,
+        allowWhenDisabled: Boolean,
     ): List<AnilistMedia> {
         val candidates = media.filter { it.chapters == null && it.mangaBakaId != null }
         if (candidates.isEmpty()) return media
@@ -177,6 +180,7 @@ class MangaBakaRepository(
             request(
                 "v2/series/batch",
                 ids.map { "id" to it.toString() } + ("schema" to "full"),
+                allowWhenDisabled = allowWhenDisabled,
             ).array("data").mapNotNull { it as? JsonObject }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -201,7 +205,7 @@ class MangaBakaRepository(
             .take(6)
         for (original in unresolved) {
             val detail = try {
-                details(requireNotNull(original.mangaBakaId), includeAdult)
+                details(requireNotNull(original.mangaBakaId), includeAdult, allowWhenDisabled = allowWhenDisabled)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 null
@@ -221,22 +225,26 @@ class MangaBakaRepository(
         return AnilistMediaPage(media.distinctBy { it.id }, page, result.obj("pagination")["next"].let { it != null && it !is JsonNull })
     }
 
-    suspend fun findByAniList(id: Int): AnilistMedia? {
-        val candidates = request("v1/source/anilist/$id", listOf("with_source_response" to "false", "with_series" to "true"))
+    suspend fun findByAniList(id: Int, allowWhenDisabled: Boolean = false): AnilistMedia? {
+        val candidates = request(
+            "v1/source/anilist/$id",
+            listOf("with_source_response" to "false", "with_series" to "true"),
+            allowWhenDisabled = allowWhenDisabled,
+        )
             .obj("data").array("series").mapNotNull { MangaBakaMapper.media(it.jsonObject) }
             .filter { it.anilistId == id }
         return candidates.singleOrNull()?.let { identity.resolve(it) }
     }
 
-    suspend fun details(id: Int, includeAdult: Boolean = false): AnilistMedia? {
-        val data = request("v2/series/$id", listOf("schema" to "full")).obj("data")
+    suspend fun details(id: Int, includeAdult: Boolean = false, allowWhenDisabled: Boolean = false): AnilistMedia? {
+        val data = request("v2/series/$id", listOf("schema" to "full"), allowWhenDisabled = allowWhenDisabled).obj("data")
         val media = MangaBakaMapper.media(data) ?: return null
         if (media.isAdult && !includeAdult) return null
-        val banner = try { MangaBakaMapper.banner(request("v1/series/$id/images", listOf("type" to "banner", "limit" to "50")), includeAdult) }
+        val banner = try { MangaBakaMapper.banner(request("v1/series/$id/images", listOf("type" to "banner", "limit" to "50"), allowWhenDisabled = allowWhenDisabled), includeAdult) }
             catch (error: Exception) { if (error is CancellationException) throw error; null }
         val base = media.copy(bannerImage = banner)
         val enriched = if (base.staff.isEmpty() || base.startDateYear == null || base.chapters == null || base.volumes == null || base.bannerImage == null) {
-            try { base.withMangaBakaSourceMetadata(request("v1/series/$id/full").obj("data")) }
+            try { base.withMangaBakaSourceMetadata(request("v1/series/$id/full", allowWhenDisabled = allowWhenDisabled).obj("data")) }
             catch (error: Exception) { if (error is CancellationException) throw error; base }
         } else base
         return identity.resolve(enriched)
