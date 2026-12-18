@@ -201,7 +201,7 @@ internal class AppSettingsBackupDataSource(
         restoreLocalProgress(localProgress)
         restoreSettings(settings)
         restoreSourcePreferences(sources)
-        AppSettingsBackupRestoreResult(
+        return AppSettingsBackupRestoreResult(
             missingSources = missingSources(sources),
         )
     }
