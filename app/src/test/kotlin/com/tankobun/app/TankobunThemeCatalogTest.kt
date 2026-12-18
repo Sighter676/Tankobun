@@ -48,7 +48,7 @@ class TankobunThemeCatalogTest {
 
     @Test
     fun automaticModeResolvesToTheDocumentedDefaults() {
-        val automatic = TankobunThemePreference()
+        val automatic = TankobunThemePreference(automatic = true)
         assertEquals(TankobunPaletteId.PEACH_COUNTRYSIDE, automatic.resolve(systemDark = false).palette)
         assertEquals(TankobunPaletteId.VELVET_PLUM, automatic.resolve(systemDark = true).palette)
         assertEquals(TankobunArtDirection.MOCHI_POP, automatic.resolve(systemDark = false).direction)
