@@ -20,15 +20,17 @@ class SettingsStore(context: Context) {
     private val preferences = context.getSharedPreferences("tankobun_settings", Context.MODE_PRIVATE)
     private val resources = context.resources
     @Volatile private var applyingCloudRestore = false
-
-    init {
-        preferences.registerOnSharedPreferenceChangeListener { _, key ->
+    private val cloudSettingsChangeListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (!applyingCloudRestore && key != KEY_READY_CLOUD_LOCAL_MODIFIED_AT &&
                 key != KEY_READY_CLOUD_LAST_SYNC_AT && key != KEY_READY_CLOUD_INITIALIZED
             ) {
                 preferences.edit().putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, System.currentTimeMillis()).apply()
             }
         }
+
+    init {
+        preferences.registerOnSharedPreferenceChangeListener(cloudSettingsChangeListener)
     }
 
     fun cloudLocalModifiedAtEpochMillis(): Long =
