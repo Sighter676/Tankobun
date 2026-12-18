@@ -373,6 +373,8 @@ object AnilistQueries {
           ${'$'}countries: [CountryCode],
           ${'$'}startDateGreater: FuzzyDateInt,
           ${'$'}startDateLesser: FuzzyDateInt,
+          ${'$'}chaptersGreater: Int,
+          ${'$'}chaptersLesser: Int,
           ${'$'}isAdult: Boolean,
           ${'$'}sort: [MediaSort]
         ) {
@@ -390,6 +392,8 @@ object AnilistQueries {
               countryOfOrigin_in: ${'$'}countries,
               startDate_greater: ${'$'}startDateGreater,
               startDate_lesser: ${'$'}startDateLesser,
+              chapters_greater: ${'$'}chaptersGreater,
+              chapters_lesser: ${'$'}chaptersLesser,
               isAdult: ${'$'}isAdult,
               sort: ${'$'}sort
             ) {
