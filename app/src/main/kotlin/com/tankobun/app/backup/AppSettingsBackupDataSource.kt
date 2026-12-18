@@ -172,10 +172,10 @@ internal class AppSettingsBackupDataSource(
         val sources = root.optJSONObject("sources") ?: JSONObject()
         val localProgress = root.optJSONArray("localProgress")
 
-        // Validate top-level structure before changing saved preferences or local progress.
+        // Restore transactional database data first. If it fails, leave the user's preferences untouched.
+        restoreLocalProgress(localProgress)
         restoreSettings(settings)
         restoreSourcePreferences(sources)
-        restoreLocalProgress(localProgress)
         AppSettingsBackupRestoreResult(
             missingSources = missingSources(sources),
         )
