@@ -38,6 +38,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.OutputStreamWriter
+import java.io.Writer
 import java.util.Base64
 
 internal data class AppSettingsBackupRestoreResult(
@@ -48,7 +50,7 @@ internal class AppSettingsBackupDataSource(
     private val container: AppContainer,
 ) {
 
-    private suspend fun localProgressJson(): JSONArray {
+    private suspend fun writeLocalProgressJson(writer: Writer) {
         val progress = container.database.withTransaction {
             val rows = container.database.progressDao().allProgress().map { it.toModel() }
             val mediaIds = rows.map { it.mediaId }.distinct()
@@ -60,15 +62,21 @@ internal class AppSettingsBackupDataSource(
             Triple(rows, media, bindings)
         }
         val (rows, mediaById, bindingsByMediaId) = progress
-        return JSONArray().apply {
-            rows.groupBy { it.mediaId }.toSortedMap().forEach { (mediaId, itemProgress) ->
-                val media = mediaById[mediaId] ?: return@forEach
-                put(JSONObject()
+        writer.write("[")
+        var first = true
+        rows.groupBy { it.mediaId }.toSortedMap().forEach { (mediaId, itemProgress) ->
+            val media = mediaById[mediaId] ?: return@forEach
+            if (!first) writer.write(",")
+            first = false
+            writer.write(
+                JSONObject()
                     .put("media", media.toJson())
                     .put("sourceBinding", bindingsByMediaId[mediaId]?.toJson())
-                    .put("progress", JSONArray().apply { itemProgress.forEach { put(it.toJson()) } }))
-            }
+                    .put("progress", JSONArray().apply { itemProgress.forEach { put(it.toJson()) } })
+                    .toString(),
+            )
         }
+        writer.write("]")
     }
 
     private suspend fun restoreLocalProgress(items: JSONArray?) {
@@ -106,10 +114,19 @@ internal class AppSettingsBackupDataSource(
     }
 
     suspend fun saveBackup(uri: Uri, snapshot: TankobunUiState): Int = withContext(Dispatchers.IO) {
-        val payload = buildJson(snapshot).toString(JSON_INDENT)
-        container.application.contentResolver.openOutputStream(uri, "wt").use { output ->
-            checkNotNull(output) { "Could not open backup destination" }
-            output.write(payload.toByteArray(Charsets.UTF_8))
+        val header = JSONObject()
+            .put("type", BACKUP_TYPE)
+            .put("version", BACKUP_VERSION)
+            .put("createdAtEpochMillis", System.currentTimeMillis())
+            .put("settings", settingsJson(snapshot))
+            .put("sources", sourcesJson(snapshot))
+        val output = container.application.contentResolver.openOutputStream(uri, "wt")
+            ?: error("Could not open backup destination")
+        OutputStreamWriter(output, Charsets.UTF_8).buffered().use { writer ->
+            writer.write(header.toString(JSON_INDENT).dropLast(1))
+            writer.write(",\"localProgress\":")
+            writeLocalProgressJson(writer)
+            writer.write("}")
         }
         snapshot.backedUpSources().map { it.packageName }.distinct().size
     }
@@ -140,25 +157,29 @@ internal class AppSettingsBackupDataSource(
             .readImportBytes(uri, MAX_BACKUP_BYTES).toString(Charsets.UTF_8)
         val root = JSONObject(text)
         check(root.optString("type") == BACKUP_TYPE) { "Unsupported Tankobun settings backup" }
+        val version = root.optInt("version", 1)
+        require(version in 1..BACKUP_VERSION) { "Unsupported settings backup version" }
+        require(!root.has("settings") || root.isNull("settings") || root.optJSONObject("settings") != null) {
+            "Invalid settings section in backup"
+        }
+        require(!root.has("sources") || root.isNull("sources") || root.optJSONObject("sources") != null) {
+            "Invalid sources section in backup"
+        }
+        require(!root.has("localProgress") || root.isNull("localProgress") || root.optJSONArray("localProgress") != null) {
+            "Invalid reading progress section in backup"
+        }
         val settings = root.optJSONObject("settings") ?: JSONObject()
-        restoreSettings(settings)
-
         val sources = root.optJSONObject("sources") ?: JSONObject()
+        val localProgress = root.optJSONArray("localProgress")
+
+        // Validate top-level structure before changing saved preferences or local progress.
+        restoreSettings(settings)
         restoreSourcePreferences(sources)
-        restoreLocalProgress(root.optJSONArray("localProgress"))
+        restoreLocalProgress(localProgress)
         AppSettingsBackupRestoreResult(
             missingSources = missingSources(sources),
         )
     }
-
-    private suspend fun buildJson(snapshot: TankobunUiState): JSONObject =
-        JSONObject()
-            .put("type", BACKUP_TYPE)
-            .put("version", BACKUP_VERSION)
-            .put("createdAtEpochMillis", System.currentTimeMillis())
-            .put("settings", settingsJson(snapshot))
-            .put("sources", sourcesJson(snapshot))
-            .put("localProgress", localProgressJson())
 
     private fun settingsJson(snapshot: TankobunUiState, includeProfileImages: Boolean = true): JSONObject =
         JSONObject()
