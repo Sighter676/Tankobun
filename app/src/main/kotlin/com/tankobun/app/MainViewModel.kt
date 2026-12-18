@@ -1130,6 +1130,7 @@ class MainViewModel(
 
     fun retryQuarantinedExtension(packageName: String) {
         container.extensionRecoveryStore.retry(packageName)
+        container.sourceHost.clearCache(packageName)
         refreshInstalledSources()
     }
 
