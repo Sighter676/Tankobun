@@ -26,6 +26,7 @@ internal fun BrowseLandingData.hasContent(): Boolean =
 internal fun TankobunUiState.hasBrowseFilters(): Boolean =
     browseGenres.isNotEmpty() ||
         browseTags.isNotEmpty() ||
+        browseExcludedTags.isNotEmpty() ||
         browseSelection.isActive ||
         browseStaffName != null
 
@@ -46,6 +47,7 @@ internal fun TankobunUiState.browseCacheKey(): String = buildString {
     append("q=").append(searchQuery.normalizedSearchKey())
     append("|genres=").append(browseGenres.sorted().joinToString(",") { it.normalizedSearchKey() })
     append("|tags=").append(browseTags.sorted().joinToString(",") { it.normalizedSearchKey() })
+    append("|noTags=").append(browseExcludedTags.sorted().joinToString(",") { it.normalizedSearchKey() })
     append("|format=").append(browseSelection.formats.sorted().joinToString(","))
     append("|status=").append(browseSelection.statuses.sorted().joinToString(","))
     append("|country=").append(browseSelection.countries.sorted().joinToString(","))

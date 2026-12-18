@@ -106,6 +106,7 @@ data class TankobunUiState(
     val browseResultsLoadingMore: Boolean = false,
     val browseGenres: Set<String> = emptySet(),
     val browseTags: Set<String> = emptySet(),
+    val browseExcludedTags: Set<String> = emptySet(),
     val browseAvailableTags: List<AnilistMediaTag> = emptyList(),
     val catalogTaxonomy: com.tankobun.core.model.CatalogTaxonomy = com.tankobun.core.model.CatalogTaxonomy.Empty,
     val catalogTaxonomyLoading: Boolean = false,

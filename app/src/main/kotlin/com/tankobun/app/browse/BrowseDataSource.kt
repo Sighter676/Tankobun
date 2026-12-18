@@ -94,7 +94,7 @@ internal class BrowseDataSource(
         // Without the MangaBaka beta, AniList answers every search, as before: staff results ignore
         // filters and filters AniList does not know are dropped instead of leaving no catalog.
         val mangaBakaEnabled = container.settingsStore.betaMangaBakaEnabled()
-        val hasStaffFilters = mangaBakaEnabled && staffName.isNotBlank() && (snapshot.browseGenres.isNotEmpty() || snapshot.browseTags.isNotEmpty() ||
+        val hasStaffFilters = mangaBakaEnabled && staffName.isNotBlank() && (snapshot.browseGenres.isNotEmpty() || snapshot.browseTags.isNotEmpty() || snapshot.browseExcludedTags.isNotEmpty() ||
             snapshot.browseSelection.isActive)
         val primary: (suspend () -> AnilistMediaPage)? = if ((!filters.canQueryAniList && mangaBakaEnabled) || hasStaffFilters) null else { { when {
             staffName.isNotBlank() -> container.anilistRepository.staffMangaPage(
@@ -117,6 +117,7 @@ internal class BrowseDataSource(
                 search = query.takeIf { it.isNotBlank() },
                 genres = filters.anilistGenres,
                 tags = filters.anilistTags,
+                tagsNotIn = snapshot.browseExcludedTags,
                 selection = snapshot.browseSelection,
                 sort = snapshot.effectiveBrowseSort(),
                 page = page,
@@ -125,7 +126,8 @@ internal class BrowseDataSource(
                 includeAdult = snapshot.showNsfwContent,
             )
         } } }
-        return container.catalog.search(requestedMode = snapshot.catalogMode, primary = primary, secondary = {
+        val requestedCatalogMode = if (snapshot.browseExcludedTags.isNotEmpty()) com.tankobun.core.model.CatalogMode.ANILIST else snapshot.catalogMode
+        return container.catalog.search(requestedMode = requestedCatalogMode, primary = primary, secondary = {
             val mbTaxonomyKnown = snapshot.catalogTaxonomy.tags.any { it.mangaBakaId != null }
             if (!filters.canQueryMangaBaka && mbTaxonomyKnown) return@search AnilistMediaPage(emptyList(), page, false)
             container.mangaBakaRepository.search(query = query, page = page, limit = BROWSE_RESULTS_PAGE_SIZE,

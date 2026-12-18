@@ -1,7 +1,6 @@
 package com.tankobun.app
 
 import com.tankobun.app.logic.isChapterRead
-import com.tankobun.app.logic.browseTagSearchFilters
 
 import com.tankobun.core.model.supports
 
@@ -199,6 +198,7 @@ private data class BrowseCriteria(
     val searchQuery: String = "",
     val genres: Set<String> = emptySet(),
     val tags: Set<String> = emptySet(),
+    val excludedTags: Set<String> = emptySet(),
     val selection: CatalogSearchFilters = CatalogSearchFilters(),
     val staffName: String? = null,
     val sort: String = BROWSE_SORT_SEARCH_MATCH,
@@ -207,6 +207,7 @@ private data class BrowseCriteria(
         get() = searchQuery.trim().isNotBlank() ||
             genres.isNotEmpty() ||
             tags.isNotEmpty() ||
+            excludedTags.isNotEmpty() ||
             selection.isActive ||
             staffName != null ||
             sort != BROWSE_SORT_SEARCH_MATCH
@@ -2133,6 +2134,11 @@ class MainViewModel(
         searchAniList()
     }
 
+    fun applyBrowseExcludedTags(selection: Set<String>) {
+        _state.update { it.copy(browseExcludedTags = selection) }
+        searchAniList()
+    }
+
     fun saveCurrentBrowseFilter(name: String) {
         val normalizedName = name.trim()
         if (normalizedName.isBlank()) return
@@ -2146,6 +2152,7 @@ class MainViewModel(
             searchQuery = snapshot.searchQuery,
             genres = snapshot.browseGenres,
             tags = snapshot.browseTags,
+            excludedTags = snapshot.browseExcludedTags,
             selection = snapshot.browseSelection,
             staffName = snapshot.browseStaffName,
             sort = snapshot.browseSort,
@@ -2164,6 +2171,7 @@ class MainViewModel(
                 searchQuery = saved.searchQuery,
                 browseGenres = saved.genres,
                 browseTags = saved.tags,
+                browseExcludedTags = saved.excludedTags,
                 browseSelection = saved.selection,
                 browseStaffName = saved.staffName,
                 browseSort = saved.sort,
@@ -2198,6 +2206,7 @@ class MainViewModel(
                 browseResultsLoadingMore = false,
                 browseGenres = emptySet(),
                 browseTags = emptySet(),
+                browseExcludedTags = emptySet(),
                 browseSelection = CatalogSearchFilters(),
                 browseStaffName = null,
                 browseSort = BROWSE_SORT_SEARCH_MATCH,
@@ -2262,6 +2271,7 @@ class MainViewModel(
                 browseResultsLoadingMore = false,
                 browseGenres = emptySet(),
                 browseTags = emptySet(),
+                browseExcludedTags = emptySet(),
                 browseSelection = CatalogSearchFilters(),
                 browseStaffName = null,
                 browseSort = sort,
@@ -2282,6 +2292,7 @@ class MainViewModel(
                 browseResultsLoadingMore = false,
                 browseGenres = emptySet(),
                 browseTags = emptySet(),
+                browseExcludedTags = emptySet(),
                 browseSelection = CatalogSearchFilters(countries = setOf("KR")),
                 browseStaffName = null,
                 browseSort = "POPULARITY_DESC",
@@ -2291,7 +2302,7 @@ class MainViewModel(
         searchAniList()
     }
 
-    fun browseByTag(tag: String, webtoonFocus: Boolean = false) {
+    fun browseByTag(tag: String, excludeTag: Boolean = false) {
         _state.update {
             it.copy(
                 searchQuery = "",
@@ -2301,8 +2312,9 @@ class MainViewModel(
                 browseResultsHasMore = false,
                 browseResultsLoadingMore = false,
                 browseGenres = emptySet(),
-                browseTags = setOf(tag),
-                browseSelection = browseTagSearchFilters(webtoonFocus),
+                browseTags = if (excludeTag) emptySet() else setOf(tag),
+                browseExcludedTags = if (excludeTag) setOf(tag) else emptySet(),
+                browseSelection = CatalogSearchFilters(),
                 browseStaffName = null,
                 browseSort = BROWSE_SORT_SEARCH_MATCH,
                 message = null,
@@ -2322,6 +2334,7 @@ class MainViewModel(
                 browseResultsLoadingMore = false,
                 browseGenres = emptySet(),
                 browseTags = emptySet(),
+                browseExcludedTags = emptySet(),
                 browseSelection = CatalogSearchFilters(),
                 browseStaffName = author,
                 browseSort = "POPULARITY_DESC",
@@ -5700,6 +5713,7 @@ private fun TankobunUiState.toBrowseCriteria(): BrowseCriteria =
         searchQuery = searchQuery,
         genres = browseGenres,
         tags = browseTags,
+        excludedTags = browseExcludedTags,
         selection = browseSelection,
         staffName = browseStaffName,
         sort = browseSort,
@@ -5715,6 +5729,7 @@ private fun TankobunUiState.withBrowseCriteria(criteria: BrowseCriteria): Tankob
         browseResultsLoadingMore = false,
         browseGenres = criteria.genres,
         browseTags = criteria.tags,
+        browseExcludedTags = criteria.excludedTags,
         browseSelection = criteria.selection,
         browseStaffName = criteria.staffName,
         browseSort = criteria.sort,

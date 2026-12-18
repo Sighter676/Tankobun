@@ -283,6 +283,7 @@ class SettingsStore(context: Context) {
                 searchQuery = item.optString("searchQuery"),
                 genres = item.stringSet("genres"),
                 tags = item.stringSet("tags"),
+                excludedTags = item.stringSet("excludedTags"),
                 selection = CatalogSearchFilters(
                     formats = item.stringSet("formats"),
                     statuses = item.stringSet("statuses"),
@@ -304,6 +305,7 @@ class SettingsStore(context: Context) {
                 put("searchQuery", filter.searchQuery)
                 put("genres", org.json.JSONArray(filter.genres.sorted()))
                 put("tags", org.json.JSONArray(filter.tags.sorted()))
+                put("excludedTags", org.json.JSONArray(filter.excludedTags.sorted()))
                 put("formats", org.json.JSONArray(filter.selection.formats.sorted()))
                 put("statuses", org.json.JSONArray(filter.selection.statuses.sorted()))
                 put("countries", org.json.JSONArray(filter.selection.countries.sorted()))

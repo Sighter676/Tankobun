@@ -2,8 +2,10 @@ package com.tankobun.app.logic
 
 import com.tankobun.core.model.AnilistMedia
 import com.tankobun.core.model.AnilistTitle
+import com.tankobun.app.state.TankobunUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,6 +14,15 @@ class BrowseLogicTest {
     fun detectsBrowseLandingContent() {
         assertFalse(BrowseLandingData(emptyList(), emptyList(), emptyList(), emptyList()).hasContent())
         assertTrue(BrowseLandingData(listOf(media(1)), emptyList(), emptyList(), emptyList()).hasContent())
+    }
+
+    @Test
+    fun includeAndExcludeTagsAreBothPartOfBrowseStateAndCacheKey() {
+        val withTag = TankobunUiState().copy(browseTags = setOf("Fantasy"))
+        val withIncludedAndExcluded = withTag.copy(browseExcludedTags = setOf("Romance"))
+
+        assertTrue(withIncludedAndExcluded.hasBrowseFilters())
+        assertNotEquals(withTag.browseCacheKey(), withIncludedAndExcluded.browseCacheKey())
     }
 
     @Test

@@ -12,6 +12,7 @@ data class SavedBrowseFilter(
     val searchQuery: String = "",
     val genres: Set<String> = emptySet(),
     val tags: Set<String> = emptySet(),
+    val excludedTags: Set<String> = emptySet(),
     val selection: CatalogSearchFilters = CatalogSearchFilters(),
     val staffName: String? = null,
     val sort: String = "SEARCH_MATCH",

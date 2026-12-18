@@ -301,6 +301,7 @@ internal fun BrowseScreen(
     var picker by remember { mutableStateOf<BrowsePicker?>(null) }
     var genresOpen by remember { mutableStateOf(false) }
     var tagsOpen by remember { mutableStateOf(false) }
+    var noTagsOpen by remember { mutableStateOf(false) }
     var advancedOpen by remember { mutableStateOf(false) }
     var savedFiltersOpen by remember { mutableStateOf(false) }
     val controlsActive = state.browseControlsActive()
@@ -323,6 +324,7 @@ internal fun BrowseScreen(
                 horizontalPadding = horizontalPadding,
                 onOpenGenres = { genresOpen = true },
                 onOpenTags = { tagsOpen = true },
+                onOpenNoTags = { noTagsOpen = true },
                 onOpenPicker = { picker = it },
                 onOpenAdvanced = { advancedOpen = true },
                 onOpenSaved = { savedFiltersOpen = true },
@@ -413,6 +415,13 @@ internal fun BrowseScreen(
                 state = state,
                 viewModel = viewModel,
                 onDismiss = { tagsOpen = false },
+            )
+        }
+        if (noTagsOpen) {
+            BrowseNoTagDialog(
+                state = state,
+                viewModel = viewModel,
+                onDismiss = { noTagsOpen = false },
             )
         }
 
@@ -522,6 +531,7 @@ internal fun BrowseFilterBar(
     horizontalPadding: Dp = BrowseLandingContentPadding,
     onOpenGenres: () -> Unit,
     onOpenTags: () -> Unit,
+    onOpenNoTags: () -> Unit,
     onOpenPicker: (BrowsePicker) -> Unit,
     onOpenAdvanced: () -> Unit,
     onOpenSaved: () -> Unit,
@@ -551,11 +561,20 @@ internal fun BrowseFilterBar(
             }
             item {
                 BrowseFilterPill(
-                    label = tankobunString(R.string.common_tags),
+                    label = "TAG",
                     value = if (state.browseTags.isEmpty()) tankobunString(R.string.common_any) else state.browseTags.size.toString(),
                     selected = state.browseTags.isNotEmpty(),
                     icon = TankobunIcons.LocalOffer,
                     onClick = onOpenTags,
+                )
+            }
+            item {
+                BrowseFilterPill(
+                    label = "NO-TAG",
+                    value = if (state.browseExcludedTags.isEmpty()) tankobunString(R.string.common_any) else state.browseExcludedTags.size.toString(),
+                    selected = state.browseExcludedTags.isNotEmpty(),
+                    icon = TankobunIcons.LocalOffer,
+                    onClick = onOpenNoTags,
                 )
             }
             item {
@@ -1112,11 +1131,22 @@ internal fun BrowseGenreDialog(state: TankobunUiState, viewModel: MainViewModel,
 @Composable
 internal fun BrowseTagDialog(state: TankobunUiState, viewModel: MainViewModel, onDismiss: () -> Unit) {
     CatalogFilterDialog(
-        title = tankobunString(R.string.common_tags), taxonomy = state.catalogTaxonomy,
+        title = "TAG", taxonomy = state.catalogTaxonomy,
         options = state.catalogTaxonomy.tags, selected = state.browseTags, includeAdult = state.showNsfwContent,
         expandAllByDefault = true,
         loading = state.catalogTaxonomyLoading, onRefresh = { viewModel.loadBrowseTags(force = true) },
         onApply = viewModel::applyBrowseTags, onDismiss = onDismiss,
+    )
+}
+
+@Composable
+internal fun BrowseNoTagDialog(state: TankobunUiState, viewModel: MainViewModel, onDismiss: () -> Unit) {
+    CatalogFilterDialog(
+        title = "NO-TAG", taxonomy = state.catalogTaxonomy,
+        options = state.catalogTaxonomy.tags, selected = state.browseExcludedTags, includeAdult = state.showNsfwContent,
+        expandAllByDefault = true,
+        loading = state.catalogTaxonomyLoading, onRefresh = { viewModel.loadBrowseTags(force = true) },
+        onApply = viewModel::applyBrowseExcludedTags, onDismiss = onDismiss,
     )
 }
 
@@ -1243,6 +1273,7 @@ internal fun TankobunUiState.browseControlsActive(): Boolean =
 internal fun TankobunUiState.browseFiltersOrSortActive(): Boolean =
     browseGenres.isNotEmpty() ||
         browseTags.isNotEmpty() ||
+        browseExcludedTags.isNotEmpty() ||
         browseSelection.isActive ||
         browseStaffName != null ||
         browseSort != BROWSE_SORT_SEARCH_MATCH_UI
@@ -1263,7 +1294,8 @@ internal fun browseSummary(state: TankobunUiState): String {
         }
         parts += genreLabels.joinToString(", ")
     }
-    if (state.browseTags.isNotEmpty()) parts += state.browseTags.map(state.catalogTaxonomy::label).sorted().joinToString(", ")
+    if (state.browseTags.isNotEmpty()) parts += "TAG: " + state.browseTags.map(state.catalogTaxonomy::label).sorted().joinToString(", ")
+    if (state.browseExcludedTags.isNotEmpty()) parts += "NO-TAG: " + state.browseExcludedTags.map(state.catalogTaxonomy::label).sorted().joinToString(", ")
     state.browseSelection.formats.sorted().forEach { parts += BrowseFormatOptions.labelFor(it) }
     state.browseSelection.statuses.sorted().forEach { parts += BrowseStatusOptions.labelFor(it) }
     state.browseSelection.countries.sorted().forEach { parts += BrowseCountryOptions.labelFor(it) }

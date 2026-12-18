@@ -197,6 +197,7 @@ class AnilistRepository(
         search: String? = null,
         genres: Set<String> = emptySet(),
         tags: Set<String> = emptySet(),
+        tagsNotIn: Set<String> = emptySet(),
         format: String? = null,
         status: String? = null,
         countryOfOrigin: String? = null,
@@ -211,6 +212,7 @@ class AnilistRepository(
             search = search,
             genres = genres,
             tags = tags,
+            tagsNotIn = tagsNotIn,
             format = format,
             status = status,
             countryOfOrigin = countryOfOrigin,
@@ -247,6 +249,7 @@ class AnilistRepository(
         search: String? = null,
         genres: Set<String> = emptySet(),
         tags: Set<String> = emptySet(),
+        tagsNotIn: Set<String> = emptySet(),
         format: String? = null,
         status: String? = null,
         countryOfOrigin: String? = null,
@@ -265,6 +268,7 @@ class AnilistRepository(
         if (
             genres.isEmpty() &&
             tags.isEmpty() &&
+            tagsNotIn.isEmpty() &&
             !selection.isActive
         ) {
             normalizedSearch.extractAniListMangaId()?.let { mediaId ->
@@ -286,6 +290,9 @@ class AnilistRepository(
                 }
                 if (tags.isNotEmpty()) {
                     put("tags", buildJsonArray { tags.sorted().forEach { add(it) } })
+                }
+                if (tagsNotIn.isNotEmpty()) {
+                    put("tagsNotIn", buildJsonArray { tagsNotIn.sorted().forEach { add(it) } })
                 }
                 if (selection.formats.isNotEmpty()) put("formats", buildJsonArray { selection.formats.sorted().forEach { add(it) } })
                 if (selection.statuses.isNotEmpty()) put("statuses", buildJsonArray { selection.statuses.sorted().forEach { add(it) } })

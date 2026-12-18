@@ -351,7 +351,7 @@ internal fun MangaDetailScreen(
                             state = state,
                             media = media,
                             onTagClick = onBrowseTag,
-                            onTagLongClick = { tag -> viewModel.browseByTag(tag, webtoonFocus = true) },
+                            onTagLongClick = { tag -> viewModel.browseByTag(tag, excludeTag = true) },
                             onAuthorClick = onBrowseAuthor,
                             onCoverClick = { coverZoomOpen = true },
                             onAddToLibrary = viewModel::saveTracking,
