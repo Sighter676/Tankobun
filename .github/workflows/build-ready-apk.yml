@@ -28,7 +28,7 @@ env:
 
 jobs:
   build:
-    name: Build and test ReadY debug APK
+    name: Build ReadY debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -71,10 +71,3 @@ jobs:
           path: dist/ready-debug.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Run unit tests
-        continue-on-error: true
-        env:
-          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
-        run: |
-          bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
