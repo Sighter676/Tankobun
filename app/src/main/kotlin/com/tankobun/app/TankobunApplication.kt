@@ -150,6 +150,7 @@ class AppContainer(application: Application) {
     )
 
     val extensionScanner = InstalledExtensionScanner(application)
+    internal val extensionRecoveryStore = com.tankobun.app.extensions.ExtensionRecoveryStore(application)
     val extensionTrustStore = com.tankobun.core.extensions.ExtensionTrustStore(application)
     val sourceHost = TachiyomiSourceHost(application, extensionTrustStore)
     val sourceMatcher = SourceMatcher()
