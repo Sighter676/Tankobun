@@ -1594,6 +1594,9 @@ class MainViewModel(
                         )
                     }
                     refreshInstalledSources()
+                    if (_state.value.extensionRepositories.isNotEmpty()) {
+                        refreshExtensionIndex(silent = true)
+                    }
                 } else {
                     val syncTimestamp = remote?.updatedAtEpochMillis ?: lastSyncedAt
                     if (syncTimestamp > 0L) container.settingsStore.markCloudSyncCompleted(syncTimestamp)
