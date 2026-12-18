@@ -92,7 +92,7 @@ internal class ReadyCloudSyncDataSource(
 
     private companion object {
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
-        const val MAX_PAYLOAD_BYTES = 512 * 1024
+        const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
         const val CLOUD_PAYLOAD_TYPE = "ready.cloud-settings"
     }
 }
