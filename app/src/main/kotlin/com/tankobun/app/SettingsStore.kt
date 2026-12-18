@@ -33,6 +33,17 @@ class SettingsStore(context: Context) {
         preferences.registerOnSharedPreferenceChangeListener(cloudSettingsChangeListener)
     }
 
+    fun prepareCloudSyncForAccount(accountKey: String) {
+        val normalizedKey = accountKey.trim().takeIf { it.matches(Regex("[a-f0-9]{64}")) } ?: return
+        if (preferences.getString(KEY_READY_CLOUD_ACCOUNT_KEY, null) == normalizedKey) return
+        preferences.edit()
+            .putString(KEY_READY_CLOUD_ACCOUNT_KEY, normalizedKey)
+            .putLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, 0L)
+            .putLong(KEY_READY_CLOUD_LAST_SYNC_AT, 0L)
+            .putBoolean(KEY_READY_CLOUD_INITIALIZED, false)
+            .apply()
+    }
+
     fun cloudLocalModifiedAtEpochMillis(): Long =
         preferences.getLong(KEY_READY_CLOUD_LOCAL_MODIFIED_AT, 0L)
 
@@ -953,6 +964,7 @@ class SettingsStore(context: Context) {
         const val KEY_READY_CLOUD_LOCAL_MODIFIED_AT = "ready.cloud.local.modified.at"
         const val KEY_READY_CLOUD_LAST_SYNC_AT = "ready.cloud.last.sync.at"
         const val KEY_READY_CLOUD_INITIALIZED = "ready.cloud.initialized"
+        const val KEY_READY_CLOUD_ACCOUNT_KEY = "ready.cloud.account.key"
         const val PHONE_TABLET_BREAKPOINT_DP = 600
     }
 }
