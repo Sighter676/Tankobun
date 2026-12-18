@@ -65,6 +65,7 @@ internal class ExtensionDataSource(
         disabledSourceKeys: Set<String>,
     ): InstalledSourceState = withContext(Dispatchers.IO) {
         val packages = container.extensionScanner.installedExtensions()
+        container.extensionRecoveryStore.retainInstalledPackages(packages.mapTo(mutableSetOf()) { it.packageName })
         val untrusted = packages.mapNotNull(container.extensionTrustStore::untrustedExtension)
         val untrustedPackages = untrusted.mapTo(mutableSetOf()) { it.descriptor.packageName }
         container.sourceHost.retainInstalledPackages(packages.map { it.packageName }.toSet())
