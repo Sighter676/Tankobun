@@ -279,6 +279,7 @@ class MainViewModel(
     private var readerNextAdjacentLoadJob: ReaderAdjacentLoadJob? = null
     private var sourcePickerJob: Job? = null
     private var sourceChapterLoadJob: Job? = null
+    private var readerChapterLoadJob: Job? = null
     private var sourceChapterLoadKey: String? = null
     private val chapterRefreshGate = com.tankobun.app.cache.ChapterRefreshGate()
     private var installedSourcesRefreshJob: Job? = null
@@ -4535,10 +4536,11 @@ class MainViewModel(
         val state = _state.value
         val media = state.selectedMedia ?: return
         val source = state.readerSourceForChapter(chapter)
-        viewModelScope.launch {
-            cancelReaderAdjacentLoadJobs()
-            cancelReaderPageCacheJobs()
-            latestReaderPosition = null
+        readerChapterLoadJob?.cancel()
+        cancelReaderAdjacentLoadJobs()
+        cancelReaderPageCacheJobs()
+        latestReaderPosition = null
+        val loadJob = viewModelScope.launch {
             _state.update { it.withReaderLoading(chapter) }
             runCatching {
                 readerDataSource.loadPagesForChapter(media.id, chapter, source)
@@ -4604,11 +4606,14 @@ class MainViewModel(
                 )
                 loadAdjacentReaderSegments(media.id, chapter)
             }.onFailure { error ->
+                if (error is CancellationException) throw error
                 Log.w(TAG, "Page load failed for ${source?.name ?: "cached source"}/${chapter.name}", error)
                 val readerError = readerLoadErrorFor(localizedContext(), error, source)
                 _state.update { it.withReaderLoadError(chapter, readerError) }
             }
         }
+        readerChapterLoadJob = loadJob
+        loadJob.invokeOnCompletion { if (readerChapterLoadJob === loadJob) readerChapterLoadJob = null }
     }
 
     fun retryReaderChapter() {
@@ -4810,6 +4815,8 @@ class MainViewModel(
     }
 
     fun closeReader() {
+        readerChapterLoadJob?.cancel()
+        readerChapterLoadJob = null
         saveReaderProgress()
         cancelReaderAdjacentLoadJobs()
         cancelReaderPageCacheJobs()
