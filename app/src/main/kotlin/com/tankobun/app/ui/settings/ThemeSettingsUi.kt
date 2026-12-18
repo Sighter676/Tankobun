@@ -313,7 +313,7 @@ private fun PaletteChoiceCard(
         LocalTankobunStyle.current.colors.mutedContent
     }
     Surface(
-        modifier = modifier.height(58.dp).clickable(onClick = onClick),
+        modifier = modifier.height(64.dp).clickable(onClick = onClick),
         shape = LocalTankobunStyle.current.themeShapes.control,
         color = if (selected) LocalTankobunStyle.current.colors.selectedChip else LocalTankobunStyle.current.colors.panel,
         contentColor = if (selected) LocalTankobunStyle.current.colors.selectedChipContent else LocalTankobunStyle.current.colors.panelContent,

@@ -3,6 +3,7 @@ package com.tankobun.app.browse
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import com.tankobun.app.AppContainer
+import com.tankobun.app.source.SourceDataSource
 import com.tankobun.app.logic.BROWSE_RESULTS_PAGE_SIZE
 import com.tankobun.app.logic.BROWSE_SORT_SEARCH_MATCH
 import com.tankobun.app.logic.cachedBrowsePageFromMedia
@@ -24,6 +25,7 @@ internal class BrowseDataSource(
     private val cachePolicy: CachePolicy,
     private val titleLanguage: () -> AnilistTitleLanguage,
 ) {
+    private val sourceDataSource = SourceDataSource(container, cachePolicy)
     suspend fun cachedAnilistBrowseMedia(
         cacheKey: String,
         fetch: suspend () -> List<AnilistMedia>,
@@ -159,7 +161,8 @@ internal class BrowseDataSource(
             container.mangaBakaRepository.search(query = query, page = page, limit = BROWSE_RESULTS_PAGE_SIZE,
                 includeAdult = snapshot.showNsfwContent, staff = staffName,
                 tagIds = filters.mangaBakaTagIds, excludedTagIds = excludedFilters.mangaBakaTagIds,
-                selection = snapshot.browseSelection,
+                // Do not let stale catalog totals discard titles before the shared chapter resolver runs.
+                selection = snapshot.browseSelection.copy(chapters = null),
                 oneShotTagId = snapshot.catalogTaxonomy.resolve("One Shot")?.mangaBakaId,
                 genres = if (mbTaxonomyKnown) emptySet() else snapshot.browseGenres.map(snapshot.catalogTaxonomy::label).toSet(),
                 tags = if (mbTaxonomyKnown) emptySet() else snapshot.browseTags.map(snapshot.catalogTaxonomy::label).toSet(),
@@ -173,7 +176,15 @@ internal class BrowseDataSource(
 
         // Enforce metadata bounds after both catalogs have been merged. Unknown chapter/year
         // values do not match; NO-TAG exclusions are applied locally as a final safety net.
-        val filteredMedia = pageResult.media
+        val mediaWithResolvedCounts = if (snapshot.browseSelection.chapters != null) {
+            pageResult.media.map { media ->
+                val resolvedCount = sourceDataSource.cachedResolvedChapterCount(media)
+                if (resolvedCount == null) media else media.copy(chapters = resolvedCount)
+            }
+        } else {
+            pageResult.media
+        }
+        val filteredMedia = mediaWithResolvedCounts
             .filter { !requiresAniListMetadata || snapshot.browseSelection.matches(it) }
             .filter { media ->
                 snapshot.browseExcludedTags.isEmpty() ||

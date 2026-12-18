@@ -370,7 +370,7 @@ internal fun TankobunUiState.withSourceChaptersLoaded(
         selectingDownloadChapters = false,
         selectedDownloadChapterUrls = emptySet(),
         busy = false,
-        sourceMatchChapterCounts = sourceMatchChapterCounts + (source.sourceMatchKey(manga.url) to chapters.size),
+        sourceMatchChapterCounts = sourceMatchChapterCounts + (source.sourceMatchKey(manga.url) to (ChapterCountResolver.countFromChapters(chapters) ?: chapters.size)),
         message = if (chapters.isEmpty()) context.getString(R.string.source_picker_no_chapters) else null,
     )
 
@@ -389,7 +389,7 @@ internal fun TankobunUiState.withSourceChaptersLoaded(
         selectingDownloadChapters = false,
         selectedDownloadChapterUrls = emptySet(),
         busy = false,
-        sourceMatchChapterCounts = sourceMatchChapterCounts + (source.sourceMatchKey(manga.url) to chapters.size),
+        sourceMatchChapterCounts = sourceMatchChapterCounts + (source.sourceMatchKey(manga.url) to (ChapterCountResolver.countFromChapters(chapters) ?: chapters.size)),
         message = if (chapters.isEmpty()) "No chapters found" else null,
     )
 

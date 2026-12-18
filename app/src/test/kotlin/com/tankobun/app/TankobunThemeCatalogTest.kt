@@ -10,10 +10,10 @@ import kotlin.math.pow
 
 class TankobunThemeCatalogTest {
     @Test
-    fun catalogHasTwoShapesAndFourteenIndependentPalettes() {
-        assertEquals(2, tankobunArtDirectionChoices().size)
-        assertEquals(14, tankobunPaletteChoices().size)
-        assertEquals(15, TankobunPaletteId.entries.size)
+    fun catalogHasThreeShapesAndTwentyIndependentPalettes() {
+        assertEquals(3, tankobunArtDirectionChoices().size)
+        assertEquals(20, tankobunPaletteChoices().size)
+        assertEquals(21, TankobunPaletteId.entries.size)
     }
 
     @Test

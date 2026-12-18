@@ -4,6 +4,7 @@ import com.tankobun.core.model.supports
 import android.util.Log
 import com.tankobun.app.AppContainer
 import com.tankobun.app.BuildConfig
+import com.tankobun.app.logic.ChapterCountResolver
 import com.tankobun.app.logic.SOURCE_CANDIDATES_TO_VERIFY
 import com.tankobun.app.logic.SourceQueryTimeoutException
 import com.tankobun.app.logic.VerifiedReadableMatch
@@ -94,7 +95,7 @@ internal class SourceDataSource(
             cachedMatches.forEach { match ->
                 val chapters = container.database.chapterDao().cachedChapters(match.source.id, match.manga.url)
                 if (chapters.isNotEmpty()) {
-                    chapterCounts[match.sourceMatchKey()] = chapters.size
+                    chapterCounts[match.sourceMatchKey()] = ChapterCountResolver.countFromChapters(chapters.map { it.toModel() }) ?: chapters.size
                     add(match)
                 }
             }
@@ -171,7 +172,7 @@ internal class SourceDataSource(
             ) {
                 visibleMatches.add(0, selectedMatch)
             }
-            chapterCounts[selectedMatch.sourceMatchKey()] = chapters.size
+            chapterCounts[selectedMatch.sourceMatchKey()] = ChapterCountResolver.countFromChapters(chapters) ?: chapters.size
         }
 
         return CachedSourceState(
@@ -382,13 +383,55 @@ internal class SourceDataSource(
         return verified.match
     }
 
+    /**
+     * Uses only recent, title-verified chapter lists already stored locally.
+     * Browse filtering must stay cache-only rather than querying every reading source
+     * for every catalogue result.
+     */
+    suspend fun cachedResolvedChapterCount(
+        media: AnilistMedia,
+        now: Long = System.currentTimeMillis(),
+    ): Int? {
+        val rows = container.database.sourceSearchDao().cachedSearchResults(media.id)
+            .filter { now >= it.searchedAtEpochMillis && now - it.searchedAtEpochMillis <= cachePolicy.sourceSearchTtlMillis }
+            .distinctBy { it.sourcePackageName }
+        val countsByProvider = linkedMapOf<String, Int>()
+        rows.forEach { row ->
+            val chapterRows = container.database.chapterDao().cachedChapters(row.sourceId, row.mangaUrl)
+            if (chapterRows.isEmpty() || chapterRows.any {
+                    now < it.fetchedAtEpochMillis || now - it.fetchedAtEpochMillis > cachePolicy.sourceChapterTtlMillis
+                }
+            ) return@forEach
+            val chapters = chapterRows.map { it.toModel() }
+            val count = (ChapterCountResolver.countFromChapters(chapters) ?: chapters.size).takeIf { it > 0 }
+                ?: return@forEach
+            countsByProvider[row.sourcePackageName] = count
+        }
+
+        // A source can be linked manually without appearing in the automatic search
+        // cache. Include its fresh chapter list as one additional provider observation.
+        val binding = container.database.sourceBindingDao().bindingForMedia(media.id)
+        if (binding != null && binding.sourcePackageName !in countsByProvider) {
+            val chapterRows = container.database.chapterDao().cachedChapters(binding.sourceId, binding.mangaUrl)
+            if (chapterRows.isNotEmpty() && chapterRows.all {
+                    now >= it.fetchedAtEpochMillis && now - it.fetchedAtEpochMillis <= cachePolicy.sourceChapterTtlMillis
+                }
+            ) {
+                val chapters = chapterRows.map { it.toModel() }
+                val count = ChapterCountResolver.countFromChapters(chapters) ?: chapters.size
+                if (count > 0) countsByProvider[binding.sourcePackageName] = count
+            }
+        }
+        return ChapterCountResolver.resolve(countsByProvider.values, media.chapters)
+    }
+
     suspend fun cachedVerifiedMatches(
         mediaId: Int,
         sources: List<SourceDescriptor>,
         now: Long,
     ): VerifiedSourceMatches {
         val cachedResults = container.database.sourceSearchDao().cachedSearchResults(mediaId)
-            .filter { now - it.searchedAtEpochMillis <= cachePolicy.sourceSearchTtlMillis }
+            .filter { now >= it.searchedAtEpochMillis && now - it.searchedAtEpochMillis <= cachePolicy.sourceSearchTtlMillis }
         val matches = mutableListOf<SourceSearchResult>()
         val counts = mutableMapOf<String, Int>()
 
@@ -404,7 +447,7 @@ internal class SourceDataSource(
             val chapters = cachedChapters(source, match.manga, now, requireFresh = false)
             if (chapters != null && chapters.isNotEmpty()) {
                 matches += match
-                counts[match.sourceMatchKey()] = chapters.size
+                counts[match.sourceMatchKey()] = ChapterCountResolver.countFromChapters(chapters) ?: chapters.size
             }
         }
 
@@ -549,7 +592,9 @@ internal class SourceDataSource(
                 val cached = cachedChapters(source, match.manga, now, requireFresh = false)
                 val update = if (cached != null) SourceMangaUpdate(match.manga, cached)
                     else fetchAndCacheUpdate(source, match.manga, now)
-                update.takeIf { it.chapters.isNotEmpty() }?.let { it.manga to it.chapters.size }
+                update.takeIf { it.chapters.isNotEmpty() }?.let { loaded ->
+                    loaded.manga to (ChapterCountResolver.countFromChapters(loaded.chapters) ?: loaded.chapters.size)
+                }
             }
         } catch (error: CancellationException) {
             throw error

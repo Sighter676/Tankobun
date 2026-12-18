@@ -19,6 +19,7 @@ import com.tankobun.app.download.DownloadDataSource
 import com.tankobun.app.extensions.ExtensionDataSource
 import com.tankobun.app.extensions.ExtensionApkValidationException
 import com.tankobun.app.extensions.InstalledExtensionVersion
+import com.tankobun.app.logic.ChapterCountResolver
 import com.tankobun.app.logic.CONTINUE_READING_LIMIT
 import com.tankobun.app.logic.ExtensionUpdateResult
 import com.tankobun.app.logic.pendingExtensionUpdates
@@ -4244,11 +4245,12 @@ class MainViewModel(
                 mediaId = mediaId,
                 titleLanguage = _state.value.anilistTitleLanguage,
             )
-            if (cached.media != null || cached.entry != null || cached.recommendations.isNotEmpty()) {
+            val cachedMedia = cached.media?.let { withCachedResolvedChapterCount(it) }
+            if (cachedMedia != null || cached.entry != null || cached.recommendations.isNotEmpty()) {
                 _state.update {
                     it.withSelectedAniListDetails(
                         mediaId = mediaId,
-                        media = cached.media,
+                        media = cachedMedia,
                         entry = cached.entry,
                         recommendations = cached.recommendations,
                         recommendationsPage = cached.recommendationsPage,
@@ -4267,10 +4269,11 @@ class MainViewModel(
                     titleLanguage = _state.value.anilistTitleLanguage,
                 )
             }.onSuccess { details ->
+                val resolvedMedia = withCachedResolvedChapterCount(details.media)
                 _state.update {
                     it.withSelectedAniListDetails(
                         mediaId = mediaId,
-                        media = details.media,
+                        media = resolvedMedia,
                         entry = details.entry ?: cached.entry,
                         recommendations = details.recommendations,
                         recommendationsPage = details.recommendationsPage,
@@ -4333,15 +4336,23 @@ class MainViewModel(
         }
     }
 
+    private suspend fun withCachedResolvedChapterCount(media: AnilistMedia): AnilistMedia {
+        val resolved = sourceDataSource.cachedResolvedChapterCount(media)
+        return if (resolved == null) media else media.copy(chapters = resolved)
+    }
+
     private fun loadCachedSourceState(mediaId: Int) {
         viewModelScope.launch {
             val sources = _state.value.allInstalledSources.ifEmpty { _state.value.installedSources }
-            val cached = sourceDataSource.cachedSourceState(mediaId, sources, _state.value.selectedMedia?.takeIf { it.id == mediaId })
+            val selectedMedia = _state.value.selectedMedia?.takeIf { it.id == mediaId }
+            val cached = sourceDataSource.cachedSourceState(mediaId, sources, selectedMedia)
+            val resolvedCount = selectedMedia?.let { sourceDataSource.cachedResolvedChapterCount(it) }
             _state.update {
                 if (it.selectedMedia?.id != mediaId) {
                     it
                 } else {
                     it.copy(
+                        selectedMedia = if (resolvedCount != null) it.selectedMedia?.copy(chapters = resolvedCount) else it.selectedMedia,
                         sourceMatches = cached.sourceMatches,
                         sourceMatchChapterCounts = cached.sourceMatchChapterCounts,
                         selectedSourceId = cached.boundSource?.id ?: cached.boundSourceId ?: it.selectedSourceId,
@@ -4492,7 +4503,19 @@ class MainViewModel(
                     )
                 }
                 if (!isActiveSourcePickerRequest(requestId, media.id)) return@launch
-                _state.update { it.withSourcePickerSearchCompleted(localizedContext(), verified, editedTitle) }
+                val independentProviderCounts = verified.matches
+                    .distinctBy { it.source.packageName }
+                    .mapNotNull { match -> verified.chapterCounts[match.sourceMatchKey()] }
+                val resolvedCount = ChapterCountResolver.resolve(independentProviderCounts, media.chapters)
+                _state.update {
+                    val completed = it.withSourcePickerSearchCompleted(localizedContext(), verified, editedTitle)
+                    val selected = completed.selectedMedia
+                    if (selected?.id == media.id && resolvedCount != null) {
+                        completed.copy(selectedMedia = selected.copy(chapters = resolvedCount))
+                    } else {
+                        completed
+                    }
+                }
             } catch (error: Throwable) {
                 if (error is CancellationException) return@launch
                 if (!isActiveSourcePickerRequest(requestId, media.id)) return@launch

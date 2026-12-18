@@ -124,6 +124,8 @@
     <string name="theme_direction_paper_desc">Warm, rounded, lightly textured</string>
     <string name="theme_direction_soft">Rounded</string>
     <string name="theme_direction_soft_desc">Soft curves across controls and surfaces</string>
+    <string name="theme_direction_modern">Modern</string>
+    <string name="theme_direction_modern_desc">Clean surfaces, balanced spacing and subtle shapes</string>
     <string name="theme_direction_panel">Panel</string>
     <string name="theme_direction_panel_desc">Angular, outlined, high contrast</string>
     <string name="theme_direction_noir">Noir</string>
@@ -145,6 +147,12 @@
     <string name="theme_palette_koi">Koi</string>
     <string name="theme_palette_moonlight">Moonlight</string>
     <string name="theme_palette_aurora">Aurora</string>
+    <string name="theme_palette_ocean">Ocean Depths</string>
+    <string name="theme_palette_lavender">Lavender Mist</string>
+    <string name="theme_palette_ember">Ember Glow</string>
+    <string name="theme_palette_glacier">Glacier Blue</string>
+    <string name="theme_palette_forest">Forest Noir</string>
+    <string name="theme_palette_rosewood">Rosewood</string>
     <string name="settings_dock_position">Dock position</string>
     <string name="settings_dock_animation">Dock animation</string>
     <string name="settings_system_ui">System UI</string>

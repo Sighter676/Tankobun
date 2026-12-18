@@ -28,6 +28,7 @@ enum class TankobunArtDirection {
     ORIGINAL,
     STORYBOOK,
     MOCHI_POP,
+    MODERN_MINIMAL,
     PANEL_RIOT,
     NOIR_ATELIER,
     NEON_CURRENT,
@@ -49,6 +50,12 @@ enum class TankobunPaletteId {
     NEON_KOI,
     MOON_JELLY,
     ACID_AURORA,
+    OCEAN_DEPTHS,
+    LAVENDER_MIST,
+    EMBER_GLOW,
+    GLACIER_BLUE,
+    FOREST_NOIR,
+    ROSEWOOD,
 }
 
 @Immutable
@@ -60,6 +67,7 @@ data class TankobunThemePreference(
     fun normalized(): TankobunThemePreference = copy(
         direction = when (direction) {
             TankobunArtDirection.MOCHI_POP -> TankobunArtDirection.MOCHI_POP
+            TankobunArtDirection.MODERN_MINIMAL -> TankobunArtDirection.MODERN_MINIMAL
             else -> TankobunArtDirection.ORIGINAL
         },
         palette = when (palette) {
@@ -87,6 +95,7 @@ data class TankobunPaletteChoice(
 fun tankobunArtDirectionChoices(): List<TankobunArtDirectionChoice> = listOf(
     TankobunArtDirectionChoice(TankobunArtDirection.ORIGINAL, "Defined", "Light rounding with defined corners"),
     TankobunArtDirectionChoice(TankobunArtDirection.MOCHI_POP, "Rounded", "Soft curves across controls and surfaces"),
+    TankobunArtDirectionChoice(TankobunArtDirection.MODERN_MINIMAL, "Modern", "Clean surfaces, balanced spacing and subtle shapes"),
 )
 
 fun TankobunArtDirection.themeNameRes(): Int = when (this) {
@@ -96,6 +105,7 @@ fun TankobunArtDirection.themeNameRes(): Int = when (this) {
     TankobunArtDirection.NOIR_ATELIER,
     TankobunArtDirection.NEON_CURRENT -> R.string.theme_direction_original
     TankobunArtDirection.MOCHI_POP -> R.string.theme_direction_soft
+    TankobunArtDirection.MODERN_MINIMAL -> R.string.theme_direction_modern
 }
 
 fun TankobunArtDirection.themeDescriptionRes(): Int = when (this) {
@@ -105,6 +115,7 @@ fun TankobunArtDirection.themeDescriptionRes(): Int = when (this) {
     TankobunArtDirection.NOIR_ATELIER,
     TankobunArtDirection.NEON_CURRENT -> R.string.theme_direction_original_desc
     TankobunArtDirection.MOCHI_POP -> R.string.theme_direction_soft_desc
+    TankobunArtDirection.MODERN_MINIMAL -> R.string.theme_direction_modern_desc
 }
 
 fun TankobunPaletteId.themeNameRes(): Int = when (this) {
@@ -123,6 +134,12 @@ fun TankobunPaletteId.themeNameRes(): Int = when (this) {
     TankobunPaletteId.NEON_KOI -> R.string.theme_palette_koi
     TankobunPaletteId.MOON_JELLY -> R.string.theme_palette_moonlight
     TankobunPaletteId.ACID_AURORA -> R.string.theme_palette_aurora
+    TankobunPaletteId.OCEAN_DEPTHS -> R.string.theme_palette_ocean
+    TankobunPaletteId.LAVENDER_MIST -> R.string.theme_palette_lavender
+    TankobunPaletteId.EMBER_GLOW -> R.string.theme_palette_ember
+    TankobunPaletteId.GLACIER_BLUE -> R.string.theme_palette_glacier
+    TankobunPaletteId.FOREST_NOIR -> R.string.theme_palette_forest
+    TankobunPaletteId.ROSEWOOD -> R.string.theme_palette_rosewood
 }
 
 fun tankobunPaletteChoices(): List<TankobunPaletteChoice> =
@@ -176,6 +193,12 @@ fun TankobunThemePreference.toLegacyThemeMode(): TankobunThemeMode {
         TankobunPaletteId.NEON_KOI -> TankobunThemeMode.NEON_KOI
         TankobunPaletteId.MOON_JELLY -> TankobunThemeMode.MOON_JELLY
         TankobunPaletteId.ACID_AURORA -> TankobunThemeMode.NEON_KOI
+        TankobunPaletteId.OCEAN_DEPTHS,
+        TankobunPaletteId.LAVENDER_MIST,
+        TankobunPaletteId.EMBER_GLOW,
+        TankobunPaletteId.GLACIER_BLUE,
+        TankobunPaletteId.FOREST_NOIR,
+        TankobunPaletteId.ROSEWOOD -> TankobunThemeMode.CHARCOAL_GOLD
     }
 }
 
@@ -308,6 +331,11 @@ private fun directionSpec(direction: TankobunArtDirection): DirectionSpec {
             chip = RoundedCornerShape(999.dp), dialog = RoundedCornerShape(28.dp),
             dock = RoundedCornerShape(999.dp), cover = RoundedCornerShape(14.dp), indicator = RoundedCornerShape(999.dp),
         )
+        TankobunArtDirection.MODERN_MINIMAL -> ThemeShapeSet(
+            panel = RoundedCornerShape(16.dp), control = RoundedCornerShape(11.dp),
+            chip = RoundedCornerShape(999.dp), dialog = RoundedCornerShape(24.dp),
+            dock = RoundedCornerShape(999.dp), cover = RoundedCornerShape(11.dp), indicator = RoundedCornerShape(999.dp),
+        )
         TankobunArtDirection.PANEL_RIOT -> ThemeShapeSet(
             panel = CutCornerShape(10.dp), control = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp),
             chip = CutCornerShape(6.dp), dialog = CutCornerShape(16.dp), dock = CutCornerShape(14.dp),
@@ -331,6 +359,7 @@ private fun directionSpec(direction: TankobunArtDirection): DirectionSpec {
         TankobunArtDirection.ORIGINAL -> ThemeMotionSet(0.96f, 190, true)
         TankobunArtDirection.STORYBOOK -> ThemeMotionSet(0.985f, 240, true)
         TankobunArtDirection.MOCHI_POP -> ThemeMotionSet(0.96f, 190, true)
+        TankobunArtDirection.MODERN_MINIMAL -> ThemeMotionSet(0.975f, 200, true)
         TankobunArtDirection.PANEL_RIOT -> ThemeMotionSet(0.975f, 110, false)
         TankobunArtDirection.NOIR_ATELIER -> ThemeMotionSet(0.99f, 180, false)
         TankobunArtDirection.NEON_CURRENT -> ThemeMotionSet(0.965f, 220, true)
@@ -339,6 +368,7 @@ private fun directionSpec(direction: TankobunArtDirection): DirectionSpec {
         TankobunArtDirection.ORIGINAL -> TankobunRadii(7.dp, 8.dp, 8.dp)
         TankobunArtDirection.STORYBOOK -> TankobunRadii(12.dp, 16.dp, 10.dp)
         TankobunArtDirection.MOCHI_POP -> TankobunRadii(20.dp, 18.dp, 14.dp)
+        TankobunArtDirection.MODERN_MINIMAL -> TankobunRadii(11.dp, 14.dp, 11.dp)
         TankobunArtDirection.PANEL_RIOT -> TankobunRadii(4.dp, 4.dp, 4.dp)
         TankobunArtDirection.NOIR_ATELIER -> TankobunRadii(5.dp, 4.dp, 3.dp)
         TankobunArtDirection.NEON_CURRENT -> TankobunRadii(11.dp, 14.dp, 10.dp)
@@ -443,6 +473,12 @@ private object PaletteCatalog {
         dark(TankobunPaletteId.NEON_KOI, "Koi", 0xFFFF8A7D, 0xFF5EF2D6, 0xFFFFD166, 0xFF071B1D, 0xFFE7FEFA, 0xFF0E272A, 0xFF234245, 0xFFB8D8D4, 0xFF7C261F, 0xFFFFD7D1, 0xFF0D5B52, 0xFFC8FFF4),
         dark(TankobunPaletteId.MOON_JELLY, "Moonlight", 0xFFB8A7FF, 0xFF72E6FF, 0xFFFF9FCB, 0xFF071720, 0xFFEAF7FF, 0xFF0E202B, 0xFF253847, 0xFFC3D5E2, 0xFF46347F, 0xFFE6DFFF, 0xFF0D5464, 0xFFC7F6FF),
         dark(TankobunPaletteId.ACID_AURORA, "Aurora", 0xFFC8FF43, 0xFFFF4FD8, 0xFF5FF3FF, 0xFF100D22, 0xFFF5F0FF, 0xFF1C1731, 0xFF3A3150, 0xFFD9CEEA, 0xFF405C08, 0xFFE9FFB9, 0xFF682252, 0xFFFFD8F0),
+        dark(TankobunPaletteId.OCEAN_DEPTHS, "Ocean", 0xFF70D7F0, 0xFF7FE0C4, 0xFFFFB38A, 0xFF071923, 0xFFE8F7FC, 0xFF102631, 0xFF29424E, 0xFFC4D9E1, 0xFF164E60, 0xFFCFF6FF, 0xFF145A4C, 0xFFD0FFEF),
+        light(TankobunPaletteId.LAVENDER_MIST, "Lavender", 0xFF6254A5, 0xFF92607E, 0xFF3F7B87, 0xFFF6F3FF, 0xFF201C2C, 0xFFFFFCFF, 0xFFE7DFF2, 0xFF4D4658, 0xFFE4DDFB, 0xFF251D55, 0xFFF5DCEB, 0xFF341A2C),
+        dark(TankobunPaletteId.EMBER_GLOW, "Ember", 0xFFFFA36B, 0xFFFFD166, 0xFFFF7D9D, 0xFF1B1010, 0xFFFFF0E8, 0xFF281817, 0xFF49312D, 0xFFE1C5BC, 0xFF713D22, 0xFFFFDCC8, 0xFF604815, 0xFFFFE7A8),
+        light(TankobunPaletteId.GLACIER_BLUE, "Glacier", 0xFF216C9A, 0xFF007F79, 0xFF6A5BB3, 0xFFF0F7FC, 0xFF111D27, 0xFFFAFDFF, 0xFFDCEAF4, 0xFF3D4D5A, 0xFFCBE8FB, 0xFF0B3854, 0xFFC4EEE7, 0xFF003B36),
+        dark(TankobunPaletteId.FOREST_NOIR, "Forest", 0xFFB4D99B, 0xFF8EDBCB, 0xFFE3C17C, 0xFF101A15, 0xFFEAF4EA, 0xFF19251E, 0xFF33463A, 0xFFC5D8C9, 0xFF344F33, 0xFFE6F7D9, 0xFF164C42, 0xFFCFFFF1),
+        light(TankobunPaletteId.ROSEWOOD, "Rosewood", 0xFF98536A, 0xFF88674B, 0xFF546F9B, 0xFFFAF2F1, 0xFF25191D, 0xFFFFFAF9, 0xFFEEDCDE, 0xFF564348, 0xFFF5D8E0, 0xFF3E1225, 0xFFF0E1CF, 0xFF2D1B0D),
     )
 
     fun value(id: TankobunPaletteId) = values.first { it.id == id }
