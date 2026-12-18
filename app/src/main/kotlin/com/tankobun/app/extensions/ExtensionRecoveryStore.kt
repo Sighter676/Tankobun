@@ -53,6 +53,15 @@ internal class ExtensionRecoveryStore(context: Context) {
         }
     }
 
+    fun retainInstalledPackages(installedPackages: Set<String>) {
+        synchronized(lock) {
+            val quarantined = preferences.getStringSet(KEY_QUARANTINED_PACKAGES, emptySet())
+                .orEmpty()
+                .filterTo(mutableSetOf()) { it in installedPackages }
+            preferences.edit().putStringSet(KEY_QUARANTINED_PACKAGES, quarantined).commit()
+        }
+    }
+
     fun retry(packageName: String) {
         if (!validPackageName(packageName)) return
         synchronized(lock) {
