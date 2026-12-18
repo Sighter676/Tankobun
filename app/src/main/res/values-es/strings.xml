@@ -990,8 +990,8 @@
     <string name="library_mode_anilist">Sincronización AniList</string>
     <string name="detail_save_tracking">Guardar seguimiento</string>
     <string name="backup_local_library">Copia de biblioteca local</string>
-    <string name="backup_tankobun_json">JSON de biblioteca de ReadY</string>
-    <string name="backup_local_restore_desc">Restaura una copia de biblioteca local de ReadY en este dispositivo.</string>
+    <string name="backup_tankobun_json">Copia completa de ReadY (JSON)</string>
+    <string name="backup_local_restore_desc">Incluye tu biblioteca, progreso de lectura, filtros guardados, temas, estilos de diseño y ajustes de la aplicación.</string>
     <string name="onboarding_library_mode_title">Elige tu biblioteca</string>
     <string name="onboarding_library_mode_body">Elige cómo ReadY debe guardar tu biblioteca de manga.</string>
     <string name="onboarding_library_mode_local">Biblioteca local</string>
@@ -1174,7 +1174,7 @@
         <item quantity="other">%1$d extensiones necesitan revisión</item>
     </plurals>
     <string name="home_continue_reading_more">Ver mi biblioteca</string>
-    <string name="catalog_backup_complete">Incluye obras de ambos catálogos, fuentes y progreso de lectura.</string>
+    <string name="catalog_backup_complete">Incluye obras de ambos catálogos, fuentes, progreso de lectura, filtros guardados, temas y ajustes.</string>
     <string name="catalog_export_xml">Exportar títulos de AniList como XML</string>
     <string name="catalog_description">MangaBaka reúne títulos y metadatos de distintas bases para ampliar el catálogo. No necesitas una cuenta para explorar.</string>
     <string name="catalog_tracking_optional">Conectar seguimiento opcional</string>
@@ -1187,7 +1187,7 @@
     <string name="catalog_sync_done">Biblioteca de MangaBaka cargada. Los cambios pendientes se volverán a intentar.</string>
     <string name="catalog_sync_failed">MangaBaka no está disponible. Tu biblioteca y los cambios pendientes están guardados en este dispositivo.</string>
     <string name="catalog_accounts">Catálogos y cuentas</string>
-    <string name="catalog_library_backup">Copia de la biblioteca</string>
+    <string name="catalog_library_backup">Copia completa de la aplicación</string>
     <string name="catalog_for_you">Para ti</string>
     <string name="about_mangabaka_website">Sitio de MangaBaka</string>
     <string name="about_catalog_credits">Créditos y licencias de los catálogos</string>
