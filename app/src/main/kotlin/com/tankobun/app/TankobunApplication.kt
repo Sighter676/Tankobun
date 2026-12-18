@@ -86,8 +86,12 @@ class TankobunApplication : Application() {
             }
                 .onFailure { android.util.Log.w("TankobunCache", "Cache maintenance failed", it) }
         }
-        ScheduledBackupWork.sync(this, container.settingsStore.backupSchedule())
-        NewChapterCheckWork.sync(this, container.settingsStore.newChapterChecksEnabled())
+        runCatching {
+            ScheduledBackupWork.sync(this, container.settingsStore.backupSchedule())
+        }.onFailure { android.util.Log.e("ReadYStartup", "Could not schedule automatic backups", it) }
+        runCatching {
+            NewChapterCheckWork.sync(this, container.settingsStore.newChapterChecksEnabled())
+        }.onFailure { android.util.Log.e("ReadYStartup", "Could not schedule chapter checks", it) }
     }
 }
 
