@@ -58,8 +58,6 @@ jobs:
       - name: Build ReadY APK
         env:
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
-          READY_CLOUD_URL: ${{ vars.READY_CLOUD_URL }}
-          READY_CLOUD_ANON_KEY: ${{ vars.READY_CLOUD_ANON_KEY }}
         run: |
           bash ./gradlew --no-daemon --stacktrace :app:assembleDebug
           mkdir -p dist
@@ -78,7 +76,5 @@ jobs:
         continue-on-error: true
         env:
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
-          READY_CLOUD_URL: ${{ vars.READY_CLOUD_URL }}
-          READY_CLOUD_ANON_KEY: ${{ vars.READY_CLOUD_ANON_KEY }}
         run: |
           bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
