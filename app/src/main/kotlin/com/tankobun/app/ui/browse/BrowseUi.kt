@@ -216,6 +216,7 @@ internal enum class BrowsePicker {
     STATUS,
     COUNTRY,
     YEAR,
+    CHAPTERS,
 }
 
 internal data class BrowseOption(
@@ -440,12 +441,16 @@ internal fun BrowseScreen(
         }
 
         picker?.let { activePicker ->
-            if (activePicker == BrowsePicker.YEAR) {
-                FilterYearDialog(selected = state.browseSelection.years, onApply = {
+            when (activePicker) {
+                BrowsePicker.YEAR -> FilterYearDialog(selected = state.browseSelection.years, onApply = {
                     viewModel.setBrowseYears(it)
                     viewModel.searchAniList()
                 }, onDismiss = { picker = null })
-            } else FilterChoiceDialog(
+                BrowsePicker.CHAPTERS -> FilterChapterRangeDialog(selected = state.browseSelection.chapters, onApply = {
+                    viewModel.setBrowseChapterRange(it)
+                    viewModel.searchAniList()
+                }, onDismiss = { picker = null })
+                else -> FilterChoiceDialog(
                 title = when (activePicker) {
                     BrowsePicker.FORMAT -> tankobunString(R.string.common_format)
                     BrowsePicker.STATUS -> tankobunString(R.string.browse_publishing_status)
@@ -470,7 +475,8 @@ internal fun BrowseScreen(
                     viewModel.searchAniList()
                 },
                 onDismiss = { picker = null },
-            )
+                )
+            }
         }
 
         if (advancedOpen) {
@@ -611,6 +617,15 @@ internal fun BrowseFilterBar(
                     selected = state.browseSelection.years != null,
                     icon = TankobunIcons.CalendarMonth,
                     onClick = { onOpenPicker(BrowsePicker.YEAR) },
+                )
+            }
+            item {
+                BrowseFilterPill(
+                    label = tankobunString(R.string.filters_chapters_range),
+                    value = state.browseSelection.chapters.filterLabel(),
+                    selected = state.browseSelection.chapters != null,
+                    icon = TankobunIcons.MenuBook,
+                    onClick = { onOpenPicker(BrowsePicker.CHAPTERS) },
                 )
             }
             item {
