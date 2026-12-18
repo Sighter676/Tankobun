@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -28,6 +30,7 @@ import com.tankobun.app.tankobunString
 import com.tankobun.app.ui.browse.BrowseOption
 import com.tankobun.app.ui.browse.labelFor
 import com.tankobun.app.ui.browse.labelText
+import com.tankobun.core.model.ChapterRange
 import com.tankobun.core.model.PublicationYears
 import com.tankobun.app.ui.icons.TankobunIcons
 import kotlinx.coroutines.launch
@@ -158,6 +161,67 @@ private fun FilterYearWheel(label: String, state: LazyListState, unlimited: Bool
             Text(noLimitLabel, style = MaterialTheme.typography.labelMedium)
         }
     }
+}
+
+
+@Composable
+internal fun FilterChapterRangeDialog(
+    selected: ChapterRange?,
+    onApply: (ChapterRange?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var fromText by remember(selected) { mutableStateOf(selected?.from?.toString().orEmpty()) }
+    var toText by remember(selected) { mutableStateOf(selected?.to?.toString().orEmpty()) }
+    val from = fromText.toIntOrNull()
+    val to = toText.toIntOrNull()
+    val valid = (fromText.isBlank() || from != null && from < Int.MAX_VALUE) &&
+        (toText.isBlank() || to != null && to < Int.MAX_VALUE) &&
+        (from == null || to == null || from <= to)
+
+    FilterDialogFrame(tankobunString(R.string.filters_chapters_range), onDismiss, fitContent = true, footer = {
+        FilterDialogActions(
+            enabled = valid,
+            onClear = { fromText = ""; toText = "" },
+            onApply = {
+                onApply(if (from == null && to == null) null else ChapterRange(from, to))
+                onDismiss()
+            },
+        )
+    }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = fromText,
+                onValueChange = { fromText = it.filter(Char::isDigit).take(10) },
+                modifier = Modifier.weight(1f),
+                label = { Text(tankobunString(R.string.filters_chapters_from)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            OutlinedTextField(
+                value = toText,
+                onValueChange = { toText = it.filter(Char::isDigit).take(10) },
+                modifier = Modifier.weight(1f),
+                label = { Text(tankobunString(R.string.filters_chapters_to)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+        Text(
+            tankobunString(if (valid) R.string.filters_chapters_hint else R.string.filters_chapters_invalid),
+            minLines = 2,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (valid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+@Composable
+internal fun ChapterRange?.filterLabel(): String = when {
+    this == null -> tankobunString(R.string.common_any)
+    from == null -> "≤${to}"
+    to == null -> "${from}+"
+    from == to -> from.toString()
+    else -> "${from}–${to}"
 }
 
 @Composable
