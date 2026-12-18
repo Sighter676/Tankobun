@@ -252,6 +252,7 @@ data class TankobunUiState(
         get() {
             val sourceId = selectedSourceId ?: return null
             if (selectedSourceAwaitingTrust != null) return null
+            if (selectedSourcePackageName in quarantinedExtensionPackages) return null
             return installedSources.firstOrNull { it.matchesSelectedSource(sourceId, selectedSourcePackageName) }
                 ?: allInstalledSources.firstOrNull { it.matchesSelectedSource(sourceId, selectedSourcePackageName) }
         }
