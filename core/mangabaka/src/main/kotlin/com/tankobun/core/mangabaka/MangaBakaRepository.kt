@@ -131,6 +131,10 @@ class MangaBakaRepository(
         selection.statuses.sorted().forEach { common += "status" to statuses.getValue(it) }
         selection.years?.from?.let { common += "published_start_date_lower" to "$it-01-01" }
         selection.years?.to?.let { common += "published_start_date_upper" to "$it-12-31" }
+        // MangaBaka supports chapter bounds natively; apply them server-side so the
+        // requested page contains long-running series instead of relying on local guesses.
+        selection.chapters?.from?.let { common += "chapters_lower" to it.toString() }
+        selection.chapters?.to?.let { common += "chapters_upper" to it.toString() }
         val names = genres + tags
         val needsOneShot = branches.any { it.oneShot != null }
         val available = if (names.isNotEmpty() || (needsOneShot && oneShotTagId == null)) this.tags(allowWhenDisabled = allowWhenDisabled) else emptyList()
@@ -233,7 +237,13 @@ class MangaBakaRepository(
         )
             .obj("data").array("series").mapNotNull { MangaBakaMapper.media(it.jsonObject) }
             .filter { it.anilistId == id }
-        return candidates.singleOrNull()?.let { identity.resolve(it) }
+        // A provider ID may point to several MangaBaka records (for example, related
+        // editions or a novel alongside the manga). Prefer the main manga instead of
+        // returning null just because the mapping is not unique.
+        val match = candidates.firstOrNull { it.format == "MANGA" }
+            ?: candidates.firstOrNull { it.format != "NOVEL" }
+            ?: candidates.firstOrNull()
+        return match?.let { identity.resolve(it) }
     }
 
     suspend fun details(id: Int, includeAdult: Boolean = false, allowWhenDisabled: Boolean = false): AnilistMedia? {
