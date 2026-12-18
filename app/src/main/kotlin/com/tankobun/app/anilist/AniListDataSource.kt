@@ -925,6 +925,11 @@ internal class AniListDataSource(
         val cachedRecommendations = cachedRecommendations(mediaId, titleLanguage)
         val recommendationCursor = container.database.catalogDao().lastRecommendationPage(mediaId)
         val fetchedDetails = container.database.catalogDao().page("details:$mediaId")
+        val chapterMetadataCheck = container.database.catalogDao().page("chapter-metadata:$mediaId")
+        // A previous metadata lookup may legitimately return no count (or a stale count).
+        // Retry missing chapter totals once per day without invalidating the whole detail cache.
+        val chapterMetadataRefreshDue = cachedMedia?.chapters == null &&
+            (chapterMetadataCheck == null || now - chapterMetadataCheck.fetchedAtEpochMillis > 24 * 60 * 60_000L)
         val cachedMediaHasEnrichedDetails = cachedMedia?.let { it.staff.isNotEmpty() && it.tags.isNotEmpty() } ?: false
         val cachedMediaIsFresh = cachedMedia != null &&
             cachedMediaHasEnrichedDetails &&
@@ -940,7 +945,10 @@ internal class AniListDataSource(
             recommendations = cachedRecommendations,
             recommendationsPage = recommendationCursor?.cacheKey?.substringAfterLast(':')?.toIntOrNull() ?: 1,
             recommendationsHasMore = recommendationCursor?.hasNextPage ?: false,
-            isFresh = fetchedDetails?.let { now - it.fetchedAtEpochMillis <= cachePolicy.mediaDetailsTtlMillis } ?: (cachedMediaIsFresh && cachedRecommendationsAreFresh),
+            isFresh = !chapterMetadataRefreshDue && (
+                fetchedDetails?.let { now - it.fetchedAtEpochMillis <= cachePolicy.mediaDetailsTtlMillis }
+                    ?: (cachedMediaIsFresh && cachedRecommendationsAreFresh)
+            ),
         )
     }
 
@@ -975,6 +983,11 @@ internal class AniListDataSource(
             }
         }
         container.database.catalogDao().upsertPage(com.tankobun.core.database.CatalogPageEntity("details:$mediaId", result.recommendationPage.hasNextPage, now))
+        if (details.chapters == null) {
+            container.database.catalogDao().upsertPage(
+                com.tankobun.core.database.CatalogPageEntity("chapter-metadata:$mediaId", false, now),
+            )
+        }
         return MediaDetailsData(
             media = details,
             entry = listEntry,
