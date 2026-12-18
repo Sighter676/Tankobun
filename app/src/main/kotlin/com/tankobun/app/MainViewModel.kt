@@ -143,6 +143,7 @@ import androidx.lifecycle.viewModelScope
 import com.tankobun.core.anilist.AnilistOAuth
 import com.tankobun.core.extensions.ExtensionIndexEntry
 import com.tankobun.core.model.CatalogSearchFilters
+import com.tankobun.core.model.ChapterRange
 import com.tankobun.core.model.PublicationYears
 import com.tankobun.core.model.AnilistListEntry
 import com.tankobun.core.model.AnilistMediaTag
@@ -392,18 +393,30 @@ class MainViewModel(
 
     init {
         viewModelScope.launch {
-            downloadDataSource.observeDownloads().collect { downloads ->
-                val storageSummary = downloadDataSource.storageSummary(downloads)
-                _state.update {
-                    it.copy(
-                        downloads = downloads,
-                        downloadStorageSummary = storageSummary,
-                    )
+            try {
+                downloadDataSource.observeDownloads().collect { downloads ->
+                    val storageSummary = downloadDataSource.storageSummary(downloads)
+                    _state.update {
+                        it.copy(
+                            downloads = downloads,
+                            downloadStorageSummary = storageSummary,
+                        )
+                    }
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not observe local downloads during startup", error)
             }
         }
         viewModelScope.launch {
-            container.downloadCoordinator.schedulePending()
+            try {
+                container.downloadCoordinator.schedulePending()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not recover pending downloads during startup", error)
+            }
         }
         refreshInstalledSources()
         if (_state.value.extensionRepositories.isNotEmpty()) {
@@ -534,9 +547,16 @@ class MainViewModel(
 
     fun refreshLocalReadingActivity() {
         viewModelScope.launch {
-            val activity = readerDataSource.allLocalProgress().toLocalReadingActivity()
-            container.settingsStore.saveLocalReadingActivity(activity)
-            _state.update { it.copy(localReadingActivity = activity) }
+            try {
+                val activity = readerDataSource.allLocalProgress().toLocalReadingActivity()
+                container.settingsStore.saveLocalReadingActivity(activity)
+                _state.update { it.copy(localReadingActivity = activity) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // Keep persisted data intact; a database read failure must not block the app shell.
+                Log.e(TAG, "Could not load local reading activity during startup", error)
+            }
         }
     }
 
@@ -1460,41 +1480,53 @@ class MainViewModel(
     private fun loadCachedLibrary(syncIfEmpty: Boolean = false) {
         cachedLibraryJob?.cancel()
         cachedLibraryJob = viewModelScope.launch {
-            val cached = aniListDataSource.cachedLibrary(_state.value.anilistTitleLanguage)
-            val items = cached.items
-            if (items.isNotEmpty() || !syncIfEmpty) {
-                _state.update {
-                    val updated = it.copy(
-                        library = items.map { item -> item.media },
-                        libraryItems = items,
-                        librarySyncedAtEpochMillis = cached.syncedAtEpochMillis,
-                    )
-                    val selectedId = updated.selectedMedia?.id
-                    if (selectedId == null) {
-                        updated
-                    } else {
-                        updated.withRefreshedTrackingEntry(
-                            mediaId = selectedId,
-                            entry = items.firstOrNull { item -> item.media.id == selectedId }?.entry,
+            try {
+                val cached = aniListDataSource.cachedLibrary(_state.value.anilistTitleLanguage)
+                val items = cached.items
+                if (items.isNotEmpty() || !syncIfEmpty) {
+                    _state.update {
+                        val updated = it.copy(
+                            library = items.map { item -> item.media },
+                            libraryItems = items,
+                            librarySyncedAtEpochMillis = cached.syncedAtEpochMillis,
                         )
+                        val selectedId = updated.selectedMedia?.id
+                        if (selectedId == null) {
+                            updated
+                        } else {
+                            updated.withRefreshedTrackingEntry(
+                                mediaId = selectedId,
+                                entry = items.firstOrNull { item -> item.media.id == selectedId }?.entry,
+                            )
+                        }
                     }
+                    loadRecentReadingProgress()
+                    runScheduledAniListBackupIfDue()
+                } else if (syncIfEmpty) {
+                    refreshLibrary()
                 }
-                loadRecentReadingProgress()
-                runScheduledAniListBackupIfDue()
-            } else if (syncIfEmpty) {
-                refreshLibrary()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not load the cached library", error)
             }
         }
     }
 
     private fun loadRecentReadingProgress() {
         viewModelScope.launch {
-            val items = aniListDataSource.recentReadingProgressItems(
-                titleLanguage = _state.value.anilistTitleLanguage,
-                // One extra local item tells Home whether there is anything beyond the strip.
-                limit = CONTINUE_READING_LIMIT + 1,
-            )
-            _state.update { it.copy(recentReadingProgress = items) }
+            try {
+                val items = aniListDataSource.recentReadingProgressItems(
+                    titleLanguage = _state.value.anilistTitleLanguage,
+                    // One extra local item tells Home whether there is anything beyond the strip.
+                    limit = CONTINUE_READING_LIMIT + 1,
+                )
+                _state.update { it.copy(recentReadingProgress = items) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Could not load recent reading progress", error)
+            }
         }
     }
 
@@ -2146,6 +2178,10 @@ class MainViewModel(
 
     fun setBrowseYears(years: PublicationYears?) {
         _state.update { it.copy(browseSelection = it.browseSelection.copy(years = years), browseStaffName = null) }
+    }
+
+    fun setBrowseChapterRange(chapters: ChapterRange?) {
+        _state.update { it.copy(browseSelection = it.browseSelection.copy(chapters = chapters), browseStaffName = null) }
     }
 
     fun setBrowseSort(sort: String) {
