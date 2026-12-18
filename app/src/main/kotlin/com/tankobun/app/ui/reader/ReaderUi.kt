@@ -301,7 +301,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
     val webtoonPageItemOffset = if (hasPreviousChapterFallback) 1 else 0
     val currentWebtoonStartIndex = webtoonPageItemOffset + (state.readerPreviousSegment?.pages?.size ?: 0)
     val canGoBack = state.currentPageIndex > 0 || previousChapter != null
-    val canGoForward = state.currentPageIndex < lastPageIndex || nextChapter != null
+    val canGoForward = state.currentPageIndex < lastPageIndex
     var scrubberValue by remember(chapter.url, pageCount) {
         mutableStateOf(state.currentPageIndex.coerceIn(0, lastPageIndex).toFloat())
     }
@@ -337,10 +337,6 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
             delta < 0 && targetIndex < 0 && previousChapter != null -> {
                 resetZoom()
                 viewModel.openPreviousChapter()
-            }
-            delta > 0 && targetIndex > lastPageIndex && nextChapter != null -> {
-                resetZoom()
-                viewModel.openNextChapter()
             }
             else -> goToReaderPage(targetIndex)
         }
@@ -636,7 +632,7 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                         )
                     }
                 }
-                if (nextChapter != null && state.readerNextSegment == null) {
+                if (nextChapter != null) {
                     item(
                         key = "next:${nextChapter.url}",
                         contentType = "reader-chapter-boundary",
@@ -913,6 +909,27 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
                                         tankobunString(R.string.reader_next_page)
                                     },
                                     tint = Color.White.copy(alpha = if (canGoForward) 1f else 0.34f),
+                                )
+                            }
+                        }
+                        if (
+                            state.readerMode == ReaderMode.PAGED &&
+                            state.currentPageIndex >= lastPageIndex &&
+                            nextChapter != null
+                        ) {
+                            Button(
+                                onClick = {
+                                    resetZoom()
+                                    viewModel.openNextChapter()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(TankobunIcons.ChevronRight, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "${tankobunString(R.string.reader_next_chapter)}: ${nextChapter.name}",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -1407,17 +1424,24 @@ internal fun WebtoonNextChapterFooter(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
-        Button(
+        IconButton(
             onClick = onOpenNextChapter,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .size(56.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp)),
         ) {
             Icon(
-                TankobunIcons.PlayArrow,
-                contentDescription = null,
+                TankobunIcons.ExpandMore,
+                contentDescription = tankobunString(R.string.reader_next_chapter),
+                modifier = Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.onPrimary,
             )
-            Spacer(Modifier.width(8.dp))
-            Text(tankobunString(R.string.reader_open_now))
         }
+        Text(
+            tankobunString(R.string.reader_open_now),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = 0.78f),
+        )
     }
 }
 
