@@ -197,6 +197,7 @@ class AnilistRepository(
         search: String? = null,
         genres: Set<String> = emptySet(),
         tags: Set<String> = emptySet(),
+        genresNotIn: Set<String> = emptySet(),
         tagsNotIn: Set<String> = emptySet(),
         format: String? = null,
         status: String? = null,
@@ -212,6 +213,7 @@ class AnilistRepository(
             search = search,
             genres = genres,
             tags = tags,
+            genresNotIn = genresNotIn,
             tagsNotIn = tagsNotIn,
             format = format,
             status = status,
@@ -249,6 +251,7 @@ class AnilistRepository(
         search: String? = null,
         genres: Set<String> = emptySet(),
         tags: Set<String> = emptySet(),
+        genresNotIn: Set<String> = emptySet(),
         tagsNotIn: Set<String> = emptySet(),
         format: String? = null,
         status: String? = null,
@@ -268,6 +271,7 @@ class AnilistRepository(
         if (
             genres.isEmpty() &&
             tags.isEmpty() &&
+            genresNotIn.isEmpty() &&
             tagsNotIn.isEmpty() &&
             !selection.isActive
         ) {
@@ -290,6 +294,9 @@ class AnilistRepository(
                 }
                 if (tags.isNotEmpty()) {
                     put("tags", buildJsonArray { tags.sorted().forEach { add(it) } })
+                }
+                if (genresNotIn.isNotEmpty()) {
+                    put("genresNotIn", buildJsonArray { genresNotIn.sorted().forEach { add(it) } })
                 }
                 if (tagsNotIn.isNotEmpty()) {
                     put("tagsNotIn", buildJsonArray { tagsNotIn.sorted().forEach { add(it) } })

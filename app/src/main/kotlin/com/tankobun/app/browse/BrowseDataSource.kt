@@ -91,6 +91,7 @@ internal class BrowseDataSource(
         val staffName = snapshot.browseStaffName?.trim().orEmpty()
         val accessToken = container.tokenStore.accessToken()
         val filters = snapshot.catalogTaxonomy.plan(snapshot.browseGenres, snapshot.browseTags)
+        val excludedFilters = snapshot.catalogTaxonomy.plan(emptySet(), snapshot.browseExcludedTags)
         // Without the MangaBaka beta, AniList answers every search, as before: staff results ignore
         // filters and filters AniList does not know are dropped instead of leaving no catalog.
         val mangaBakaEnabled = container.settingsStore.betaMangaBakaEnabled()
@@ -117,7 +118,8 @@ internal class BrowseDataSource(
                 search = query.takeIf { it.isNotBlank() },
                 genres = filters.anilistGenres,
                 tags = filters.anilistTags,
-                tagsNotIn = snapshot.browseExcludedTags,
+                genresNotIn = excludedFilters.anilistGenres,
+                tagsNotIn = excludedFilters.anilistTags,
                 selection = snapshot.browseSelection,
                 sort = snapshot.effectiveBrowseSort(),
                 page = page,

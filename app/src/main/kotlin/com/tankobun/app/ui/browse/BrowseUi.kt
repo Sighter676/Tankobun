@@ -1143,7 +1143,7 @@ internal fun BrowseTagDialog(state: TankobunUiState, viewModel: MainViewModel, o
 internal fun BrowseNoTagDialog(state: TankobunUiState, viewModel: MainViewModel, onDismiss: () -> Unit) {
     CatalogFilterDialog(
         title = "NO-TAG", taxonomy = state.catalogTaxonomy,
-        options = state.catalogTaxonomy.tags, selected = state.browseExcludedTags, includeAdult = state.showNsfwContent,
+        options = state.catalogTaxonomy.tags.filter { it.anilistTag != null || it.anilistGenre != null }, selected = state.browseExcludedTags, includeAdult = state.showNsfwContent,
         expandAllByDefault = true,
         loading = state.catalogTaxonomyLoading, onRefresh = { viewModel.loadBrowseTags(force = true) },
         onApply = viewModel::applyBrowseExcludedTags, onDismiss = onDismiss,
