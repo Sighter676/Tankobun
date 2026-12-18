@@ -267,6 +267,10 @@ internal fun MangaDetailScreen(
         viewModel.closeSourcePicker()
         sourceSetupOpen = true
     }
+    if (state.sourcePickerOpen) {
+        SourcePickerScreen(state, viewModel, media, onSetupSources)
+        return
+    }
     val detailBlur by animateDpAsState(
         targetValue = when {
             state.sourcePickerOpen || sourceSetupOpen -> 8.dp
@@ -519,10 +523,6 @@ internal fun MangaDetailScreen(
                 scaleOut(targetScale = 0.92f, animationSpec = tween(durationMillis = QuickDrawerSnapMillis)),
         ) {
             CoverZoomOverlay(media = media, onDismiss = { coverZoomOpen = false })
-        }
-
-        if (state.sourcePickerOpen) {
-            SourcePickerDialog(state, viewModel, media, onSetupSources)
         }
 
         if (sourceSetupOpen) {

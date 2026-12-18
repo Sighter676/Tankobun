@@ -53,9 +53,9 @@ enum class TankobunPaletteId {
 
 @Immutable
 data class TankobunThemePreference(
-    val automatic: Boolean = true,
-    val direction: TankobunArtDirection = TankobunArtDirection.MOCHI_POP,
-    val palette: TankobunPaletteId = TankobunPaletteId.BUNNY_BERRY,
+    val automatic: Boolean = false,
+    val direction: TankobunArtDirection = TankobunArtDirection.ORIGINAL,
+    val palette: TankobunPaletteId = TankobunPaletteId.CHARCOAL_GOLD,
 ) {
     fun normalized(): TankobunThemePreference = copy(
         direction = when (direction) {

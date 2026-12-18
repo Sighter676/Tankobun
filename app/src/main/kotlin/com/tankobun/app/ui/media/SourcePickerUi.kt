@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -430,7 +431,7 @@ private fun Bitmap.visibleAlphaBounds(alphaThreshold: Int = 8): Rect? {
 }
 
 @Composable
-internal fun SourcePickerDialog(state: TankobunUiState, viewModel: MainViewModel, media: AnilistMedia, onSetupSources: () -> Unit) {
+internal fun SourcePickerScreen(state: TankobunUiState, viewModel: MainViewModel, media: AnilistMedia, onSetupSources: () -> Unit) {
     val context = LocalContext.current
     val matches = state.sourcePickerMatches()
     val availableSources = state.sourcePickerSources()
@@ -443,11 +444,16 @@ internal fun SourcePickerDialog(state: TankobunUiState, viewModel: MainViewModel
     val showSearchTitleEditor = searchTitleEditorOpen ||
         (matches.isEmpty() && availableSources.isNotEmpty() && !state.sourcePickerLoading)
 
-    Dialog(
-        onDismissRequest = viewModel::closeSourcePicker,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    BackHandler(enabled = true, onBack = viewModel::closeSourcePicker)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
-        TankobunDialogSurface(maxWidth = 720.dp, fillMaxHeightFraction = 0.86f, scrollable = false) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(tankobunString(R.string.source_find_source), style = MaterialTheme.typography.headlineSmall)
