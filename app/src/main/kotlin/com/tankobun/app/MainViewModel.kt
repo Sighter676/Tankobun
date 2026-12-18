@@ -1760,11 +1760,10 @@ class MainViewModel(
     }
 
     fun saveAppSettingsBackup(uri: Uri) {
-        val snapshot = _state.value
         viewModelScope.launch {
             _state.update { it.copy(busy = true, message = null) }
             runCatching {
-                appSettingsBackupDataSource.saveBackup(uri, snapshot)
+                appSettingsBackupDataSource.saveBackupFromCurrentSettings(uri)
             }.onSuccess { sourcePackageCount ->
                 _state.update {
                     it.copy(

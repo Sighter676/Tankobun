@@ -130,7 +130,7 @@ internal class BackupDataSource(
                 progress = progress,
             )
             writer.write(",\"appSettings\":")
-            AppSettingsBackupDataSource(container).writeBackupObject(writer, snapshot)
+            AppSettingsBackupDataSource(container).writeBackupObjectFromCurrentSettings(writer)
             writer.write("}")
         }
         items.size

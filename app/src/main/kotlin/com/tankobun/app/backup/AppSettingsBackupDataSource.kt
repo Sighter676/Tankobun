@@ -26,6 +26,7 @@ import com.tankobun.app.logic.sourceSettingsKey
 import com.tankobun.app.logic.visibleSources
 import com.tankobun.app.state.BackupMissingSource
 import com.tankobun.app.state.TankobunUiState
+import com.tankobun.app.state.SavedBrowseFilter
 import com.tankobun.app.state.LocalReadingActivity
 import com.tankobun.core.extensions.ExtensionIndexEntry
 import com.tankobun.core.model.AnilistScoreFormat
@@ -122,6 +123,17 @@ internal class AppSettingsBackupDataSource(
     }
 
     /** Writes one complete settings-backup JSON object into an existing JSON stream. */
+    suspend fun writeBackupObjectFromCurrentSettings(writer: Writer): Int =
+        writeBackupObject(writer, currentSettingsSnapshot())
+
+    suspend fun saveBackupFromCurrentSettings(uri: Uri): Int = withContext(Dispatchers.IO) {
+        val output = container.application.contentResolver.openOutputStream(uri, "wt")
+            ?: error("Could not open backup destination")
+        OutputStreamWriter(output, Charsets.UTF_8).buffered().use { writer ->
+            writeBackupObjectFromCurrentSettings(writer)
+        }
+    }
+
     suspend fun writeBackupObject(writer: Writer, snapshot: TankobunUiState): Int {
         val header = JSONObject()
             .put("type", BACKUP_TYPE)
@@ -202,10 +214,7 @@ internal class AppSettingsBackupDataSource(
             .put("readerPrefetchPages", snapshot.cachePreferences.prefetchPages)
             .put("readerPrefetchUnmeteredOnly", snapshot.cachePreferences.prefetchUnmeteredOnly)
             .put("dataSaverMode", snapshot.cachePreferences.dataSaverMode)
-            .put("themeMode", snapshot.themePreference.toLegacyThemeMode().name)
-            .put("themeAutomatic", snapshot.themePreference.automatic)
-            .put("themeArtDirection", snapshot.themePreference.direction.name)
-            .put("themePalette", snapshot.themePreference.palette.name)
+            .apply { putThemePreferenceBackup(snapshot.themePreference) }
             .put("appLanguage", snapshot.appLanguage.storageValue)
             .put("ignoreDisplayCutout", snapshot.ignoreDisplayCutout)
             .put("showAppStatusBar", snapshot.showAppStatusBar)
@@ -246,36 +255,13 @@ internal class AppSettingsBackupDataSource(
             .put("backupContent", snapshot.backupContent.name)
             .put("scheduledBackupRetentionCount", snapshot.scheduledBackupRetentionCount)
             .put("localReadingActivity", localReadingActivityJson(snapshot.localReadingActivity))
-            .put("savedBrowseFilters", savedBrowseFiltersJson(snapshot))
+            .put("savedBrowseFilters", savedBrowseFiltersBackupJson(snapshot.savedBrowseFilters))
             .apply {
                 if (includeProfileImages) {
                     put("customProfileAvatar", profileImageBase64(snapshot.customProfileAvatarUri) ?: JSONObject.NULL)
                     put("customProfileBanner", profileImageBase64(snapshot.customProfileBannerUri) ?: JSONObject.NULL)
                 }
             }
-
-    private fun savedBrowseFiltersJson(snapshot: TankobunUiState): JSONArray =
-        JSONArray().apply {
-            snapshot.savedBrowseFilters.takeLast(30).forEach { filter ->
-                put(JSONObject().apply {
-                    put("id", filter.id)
-                    put("name", filter.name)
-                    put("searchQuery", filter.searchQuery)
-                    put("genres", JSONArray(filter.genres.sorted()))
-                    put("tags", JSONArray(filter.tags.sorted()))
-                    put("excludedTags", JSONArray(filter.excludedTags.sorted()))
-                    put("formats", JSONArray(filter.selection.formats.sorted()))
-                    put("statuses", JSONArray(filter.selection.statuses.sorted()))
-                    put("countries", JSONArray(filter.selection.countries.sorted()))
-                    put("yearFrom", filter.selection.years?.from ?: JSONObject.NULL)
-                    put("yearTo", filter.selection.years?.to ?: JSONObject.NULL)
-                    put("chapterFrom", filter.selection.chapters?.from ?: JSONObject.NULL)
-                    put("chapterTo", filter.selection.chapters?.to ?: JSONObject.NULL)
-                    put("staffName", filter.staffName ?: "")
-                    put("sort", filter.sort)
-                })
-            }
-        }
 
     private fun sourcesJson(snapshot: TankobunUiState): JSONObject =
         JSONObject()
@@ -604,6 +590,38 @@ internal class AppSettingsBackupDataSource(
         return target.toURI().toString()
     }
 }
+
+
+/** Shared by both complete and settings-only backups; keep every new browse filter field. */
+internal fun savedBrowseFiltersBackupJson(filters: List<SavedBrowseFilter>): JSONArray =
+    JSONArray().apply {
+        filters.takeLast(30).forEach { filter ->
+            put(JSONObject().apply {
+                put("id", filter.id)
+                put("name", filter.name)
+                put("searchQuery", filter.searchQuery)
+                put("genres", JSONArray(filter.genres.sorted()))
+                put("tags", JSONArray(filter.tags.sorted()))
+                put("excludedTags", JSONArray(filter.excludedTags.sorted()))
+                put("formats", JSONArray(filter.selection.formats.sorted()))
+                put("statuses", JSONArray(filter.selection.statuses.sorted()))
+                put("countries", JSONArray(filter.selection.countries.sorted()))
+                put("yearFrom", filter.selection.years?.from ?: JSONObject.NULL)
+                put("yearTo", filter.selection.years?.to ?: JSONObject.NULL)
+                put("chapterFrom", filter.selection.chapters?.from ?: JSONObject.NULL)
+                put("chapterTo", filter.selection.chapters?.to ?: JSONObject.NULL)
+                put("staffName", filter.staffName ?: "")
+                put("sort", filter.sort)
+            })
+        }
+    }
+
+/** Appearance is intentionally stored as the modern palette + art direction, not only legacy theme names. */
+internal fun JSONObject.putThemePreferenceBackup(preference: TankobunThemePreference): JSONObject =
+    put("themeMode", preference.toLegacyThemeMode().name)
+        .put("themeAutomatic", preference.automatic)
+        .put("themeArtDirection", preference.direction.name)
+        .put("themePalette", preference.palette.name)
 
 private fun suggestedScheduledAppSettingsBackupFileName(): String =
     "tankobun_settings_${System.currentTimeMillis()}.json"
