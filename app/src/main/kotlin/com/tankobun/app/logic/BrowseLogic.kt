@@ -52,6 +52,7 @@ internal fun TankobunUiState.browseCacheKey(): String = buildString {
     append("|status=").append(browseSelection.statuses.sorted().joinToString(","))
     append("|country=").append(browseSelection.countries.sorted().joinToString(","))
     append("|year=").append(browseSelection.years?.let { "${it.from ?: ""}..${it.to ?: ""}" }.orEmpty())
+    append("|chapters=").append(browseSelection.chapters?.let { "${it.from ?: ""}..${it.to ?: ""}" }.orEmpty())
     append("|staff=").append(browseStaffName.orEmpty().normalizedSearchKey())
     append("|sort=").append(effectiveBrowseSort())
     append("|title=").append(anilistTitleLanguage.name)
