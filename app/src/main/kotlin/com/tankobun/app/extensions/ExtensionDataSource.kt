@@ -24,6 +24,7 @@ internal data class InstalledSourceState(
     val allSources: List<SourceDescriptor>,
     val preferredSources: List<SourceDescriptor>,
     val untrustedExtensions: List<com.tankobun.core.extensions.UntrustedExtension>,
+    val quarantinedPackages: Set<String>,
 )
 
 internal class ExtensionDataSource(
@@ -67,7 +68,9 @@ internal class ExtensionDataSource(
         val untrusted = packages.mapNotNull(container.extensionTrustStore::untrustedExtension)
         val untrustedPackages = untrusted.mapTo(mutableSetOf()) { it.descriptor.packageName }
         container.sourceHost.retainInstalledPackages(packages.map { it.packageName }.toSet())
+        val quarantinedPackages = container.extensionRecoveryStore.quarantinedPackages()
         val discoveredSources = packages.filterNot { it.packageName in untrustedPackages }.flatMap { descriptor ->
+            if (descriptor.packageName in quarantinedPackages) return@flatMap listOf(descriptor)
             runCatching {
                 container.sourceHost.loadSources(descriptor.packageName).map { source ->
                     descriptor.copy(
@@ -86,7 +89,8 @@ internal class ExtensionDataSource(
             preferredSources = allSources.preferredVisibleSources(
                 preferredLanguages = preferredLanguages,
                 disabledSourceKeys = disabledSourceKeys,
-            ),
+            ).filterNot { it.packageName in quarantinedPackages },
+            quarantinedPackages = quarantinedPackages,
         )
     }
 
