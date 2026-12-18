@@ -159,7 +159,10 @@ class MangaBakaRepository(
         }
         val media = results.flatMap { it.media }.distinctBy { it.id }
         val enrichedMedia = if (selection.chapters != null) {
-            enrichMissingChapterCounts(media, includeAdult, allowWhenDisabled)
+            // The server-side chapter bounds already select matching series. Keep the
+            // browse request bounded: enrich missing totals in one batch, not serial
+            // per-series detail calls that can outlive the catalog search timeout.
+            enrichMissingChapterCounts(media, includeAdult, allowWhenDisabled, fetchPerSeriesDetails = false)
         } else {
             media
         }
@@ -175,6 +178,7 @@ class MangaBakaRepository(
         media: List<AnilistMedia>,
         includeAdult: Boolean,
         allowWhenDisabled: Boolean,
+        fetchPerSeriesDetails: Boolean = true,
     ): List<AnilistMedia> {
         val candidates = media.filter { it.chapters == null && it.mangaBakaId != null }
         if (candidates.isEmpty()) return media
@@ -202,21 +206,23 @@ class MangaBakaRepository(
             if (details == null) original else original.withFallbackDetails(details.copy(id = original.id))
         }
 
-        // Full source snapshots can contain chapter counts that are absent from the
-        // aggregated record. Bound these extra requests so a single search stays responsive.
-        val unresolved = enrichedMedia
-            .filter { it.chapters == null && it.mangaBakaId != null }
-            .take(6)
-        for (original in unresolved) {
-            val detail = try {
-                details(requireNotNull(original.mangaBakaId), includeAdult, allowWhenDisabled = allowWhenDisabled)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                null
-            }
-            if (detail?.chapters != null && detail.mangaBakaId == original.mangaBakaId) {
-                enrichedMedia = enrichedMedia.map { item ->
-                    if (item.id == original.id) item.withFallbackDetails(detail.copy(id = item.id)) else item
+        if (fetchPerSeriesDetails) {
+            // Full source snapshots can contain chapter counts absent from the aggregate.
+            // This fallback is reserved for explicit details requests, never whole browse pages.
+            val unresolved = enrichedMedia
+                .filter { it.chapters == null && it.mangaBakaId != null }
+                .take(6)
+            for (original in unresolved) {
+                val detail = try {
+                    details(requireNotNull(original.mangaBakaId), includeAdult, allowWhenDisabled = allowWhenDisabled)
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    null
+                }
+                if (detail?.chapters != null && detail.mangaBakaId == original.mangaBakaId) {
+                    enrichedMedia = enrichedMedia.map { item ->
+                        if (item.id == original.id) item.withFallbackDetails(detail.copy(id = item.id)) else item
+                    }
                 }
             }
         }
