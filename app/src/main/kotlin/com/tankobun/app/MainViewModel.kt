@@ -767,44 +767,44 @@ class MainViewModel(
         installedSourcesRefreshJob = viewModelScope.launch {
             try {
                 val installedState = extensionDataSource.installedSourceState(
-                preferredLanguages = _state.value.sourceLanguages,
-                disabledSourceKeys = _state.value.disabledSourceKeys,
-            )
-            // While the novel reader beta is off, installed novel sources stay on the device but out of sight.
-            container.extensionRecoveryStore.recoveredPackageName()?.let { packageName ->
-                _state.update { it.copy(message = "ReadY disabled extension $packageName after an interrupted launch to prevent a crash loop. You can retry or uninstall it in Sources settings.") }
-            }
-            val novelsEnabled = container.settingsStore.betaNovelReaderEnabled()
-            val hiddenSources = if (novelsEnabled) emptyList() else installedState.allSources.filter { it.isNovelSource() }
-            val sourceState = if (novelsEnabled) installedState else installedState.copy(
-                allSources = installedState.allSources.filterNot { it.isNovelSource() },
-                untrustedExtensions = installedState.untrustedExtensions.filterNot { it.descriptor.isNovelSource() },
-            )
-            val selectedSourceId = _state.value.selectedSourceId
-            val selectedSourcePackageName = _state.value.selectedSourcePackageName
-            _state.update {
-                if (requestId != installedSourcesRefreshId) return@update it
-                val preferredSources = sourceState.allSources.preferredVisibleSources(it.sourceLanguages, it.disabledSourceKeys)
-                    .filterNot { source -> source.packageName in sourceState.quarantinedPackages }
-                val keepMissingBoundSource = it.selectedSourceManga != null
-                val selectedSource = preserveSelectedSourceOrFirst(
-                    selectedSourceId = selectedSourceId,
-                    selectedSourcePackageName = selectedSourcePackageName,
-                    visibleSources = preferredSources,
-                    allSources = sourceState.allSources,
-                    fallbackToFirst = !keepMissingBoundSource,
+                    preferredLanguages = _state.value.sourceLanguages,
+                    disabledSourceKeys = _state.value.disabledSourceKeys,
                 )
-                it.copy(
-                    allInstalledSources = sourceState.allSources,
-                    betaHiddenSources = hiddenSources,
-                    untrustedExtensions = sourceState.untrustedExtensions,
-                    quarantinedExtensionPackages = sourceState.quarantinedPackages,
-                    installedSources = preferredSources,
-                    selectedSourceId = selectedSource?.id ?: selectedSourceId.takeIf { keepMissingBoundSource },
-                    selectedSourcePackageName = selectedSource?.packageName
-                        ?: selectedSourcePackageName.takeIf { keepMissingBoundSource },
+                // While the novel reader beta is off, installed novel sources stay on the device but out of sight.
+                container.extensionRecoveryStore.recoveredPackageName()?.let { packageName ->
+                    _state.update { it.copy(message = "ReadY disabled extension $packageName after an interrupted launch to prevent a crash loop. You can retry or uninstall it in Sources settings.") }
+                }
+                val novelsEnabled = container.settingsStore.betaNovelReaderEnabled()
+                val hiddenSources = if (novelsEnabled) emptyList() else installedState.allSources.filter { it.isNovelSource() }
+                val sourceState = if (novelsEnabled) installedState else installedState.copy(
+                    allSources = installedState.allSources.filterNot { it.isNovelSource() },
+                    untrustedExtensions = installedState.untrustedExtensions.filterNot { it.descriptor.isNovelSource() },
                 )
-            }
+                val selectedSourceId = _state.value.selectedSourceId
+                val selectedSourcePackageName = _state.value.selectedSourcePackageName
+                _state.update {
+                    if (requestId != installedSourcesRefreshId) return@update it
+                    val preferredSources = sourceState.allSources.preferredVisibleSources(it.sourceLanguages, it.disabledSourceKeys)
+                        .filterNot { source -> source.packageName in sourceState.quarantinedPackages }
+                    val keepMissingBoundSource = it.selectedSourceManga != null
+                    val selectedSource = preserveSelectedSourceOrFirst(
+                        selectedSourceId = selectedSourceId,
+                        selectedSourcePackageName = selectedSourcePackageName,
+                        visibleSources = preferredSources,
+                        allSources = sourceState.allSources,
+                        fallbackToFirst = !keepMissingBoundSource,
+                    )
+                    it.copy(
+                        allInstalledSources = sourceState.allSources,
+                        betaHiddenSources = hiddenSources,
+                        untrustedExtensions = sourceState.untrustedExtensions,
+                        quarantinedExtensionPackages = sourceState.quarantinedPackages,
+                        installedSources = preferredSources,
+                        selectedSourceId = selectedSource?.id ?: selectedSourceId.takeIf { keepMissingBoundSource },
+                        selectedSourcePackageName = selectedSource?.packageName
+                            ?: selectedSourcePackageName.takeIf { keepMissingBoundSource },
+                    )
+                }
                 if (requestId == installedSourcesRefreshId) {
                     val snapshot = _state.value
                     if (snapshot.selectedMedia != null && !snapshot.sourcePickerOpen && snapshot.activeChapter == null) {
