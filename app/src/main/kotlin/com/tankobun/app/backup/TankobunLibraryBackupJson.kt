@@ -13,6 +13,7 @@ import com.tankobun.core.model.ReadingProgress
 import com.tankobun.core.model.SourceBinding
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.Writer
 
 internal data class TankobunLibraryBackup(
     val scoreFormat: AnilistScoreFormat,
@@ -63,6 +64,48 @@ internal fun buildTankobunLibraryBackupJson(
                 .toJsonArray(),
         )
         .toString(JSON_INDENT)
+}
+
+
+/** Writes each library item separately so export does not retain a second full JSON document in memory. */
+internal fun writeTankobunLibraryBackupJson(
+    writer: Writer,
+    items: List<LibraryItem>,
+    scoreFormat: AnilistScoreFormat,
+    titleLanguage: AnilistTitleLanguage,
+    customLists: List<String>,
+    sourceBindings: List<SourceBinding>,
+    progress: List<ReadingProgress>,
+) {
+    val bindingsByMediaId = sourceBindings.associateBy { it.mediaId }
+    val progressByMediaId = progress.groupBy { it.mediaId }
+    val header = JSONObject()
+        .put("type", TANKOBUN_LIBRARY_BACKUP_TYPE)
+        .put("version", TANKOBUN_LIBRARY_BACKUP_VERSION)
+        .withCatalogAttribution(items.any { it.media.mangaBakaId != null })
+        .put("createdAtEpochMillis", System.currentTimeMillis())
+        .put(
+            "preferences",
+            JSONObject()
+                .put("scoreFormat", scoreFormat.name)
+                .put("titleLanguage", titleLanguage.name)
+                .put("customLists", customLists.toJsonArray()),
+        )
+
+    writer.write(header.toString(JSON_INDENT).dropLast(1))
+    writer.write(",\"items\":[")
+    items.sortedBy { it.media.title.userPreferred.lowercase() }.forEachIndexed { index, item ->
+        if (index > 0) writer.write(",")
+        writer.write(
+            JSONObject()
+                .put("media", item.media.toJson())
+                .put("entry", item.entry.toJson())
+                .put("sourceBinding", bindingsByMediaId[item.media.id]?.toJson())
+                .put("progress", progressByMediaId[item.media.id].orEmpty().map { it.toJson() }.toJsonArray())
+                .toString(),
+        )
+    }
+    writer.write("]}")
 }
 
 internal fun parseTankobunLibraryBackupJson(text: String): TankobunLibraryBackup {
