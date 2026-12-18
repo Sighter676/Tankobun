@@ -314,10 +314,10 @@ internal fun BackupsSettingsScreen(
                         label = tankobunString(R.string.backup_save),
                         onClick = {
                             backupLauncher.launch(
-                                suggestedTankobunLibraryBackupFileName(),
+                                suggestedTankobunFullBackupFileName(),
                             )
                         },
-                        enabled = totalItems > 0,
+                        enabled = true,
                     )
                     TankobunActionButton(
                         label = tankobunString(R.string.backup_restore),
@@ -731,5 +731,5 @@ private fun backupFolderDisplayLabel(context: Context, uriString: String?): Stri
         ?: uri.authority
 }
 
-internal fun suggestedTankobunLibraryBackupFileName(): String =
-    "tankobun_library_${System.currentTimeMillis()}.json"
+internal fun suggestedTankobunFullBackupFileName(): String =
+    "ready_complete_backup_${System.currentTimeMillis()}.json"
