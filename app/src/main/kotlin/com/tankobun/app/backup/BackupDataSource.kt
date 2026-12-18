@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import android.content.Intent
 import android.net.Uri
 import com.tankobun.app.AppContainer
+import com.tankobun.app.state.BackupMissingSource
 import com.tankobun.app.state.LibraryItem
 import com.tankobun.app.state.TankobunUiState
 import com.tankobun.core.database.toEntity
@@ -13,11 +14,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.OutputStreamWriter
 import java.io.ByteArrayInputStream
+import org.json.JSONObject
 
 internal data class BackupRestoreResult(
     val restored: Int,
     val skipped: Int,
     val customLists: List<String>,
+    val settingsRestored: Boolean = false,
+    val missingSources: List<BackupMissingSource> = emptyList(),
 )
 
 internal class BackupDataSource(
@@ -87,6 +91,51 @@ internal class BackupDataSource(
         items.size
     }
 
+    /** Exports the library, local reading progress, source bindings, filters, themes and app settings together. */
+    suspend fun saveCompleteBackup(uri: Uri, snapshot: TankobunUiState): Int = withContext(Dispatchers.IO) {
+        val items = container.database.withTransaction {
+            val media = container.database.mediaDao().libraryMedia().associateBy { it.id }
+            container.database.listEntryDao().cachedEntries().mapNotNull { entry ->
+                media[entry.mediaId]?.let { LibraryItem(it.toModel(), entry.toModel()) }
+            }
+        }
+        val mediaIds = items.map { it.media.id }.toSet()
+        val sourceBindings = container.database.sourceBindingDao()
+            .cachedBindings()
+            .map { it.toModel() }
+            .filter { it.mediaId in mediaIds }
+        val progress = container.database.progressDao()
+            .allProgress()
+            .map { it.toModel() }
+            .filter { it.mediaId in mediaIds }
+        val output = container.application.contentResolver.openOutputStream(uri, "wt")
+            ?: error("Could not open backup destination")
+        OutputStreamWriter(output, Charsets.UTF_8).buffered().use { writer ->
+            writer.write(
+                JSONObject()
+                    .put("type", COMPLETE_BACKUP_TYPE)
+                    .put("version", COMPLETE_BACKUP_VERSION)
+                    .put("createdAtEpochMillis", System.currentTimeMillis())
+                    .toString(2)
+                    .dropLast(1),
+            )
+            writer.write(",\"library\":")
+            writeTankobunLibraryBackupJson(
+                writer = writer,
+                items = items,
+                scoreFormat = snapshot.anilistScoreFormat,
+                titleLanguage = snapshot.anilistTitleLanguage,
+                customLists = snapshot.anilistCustomLists,
+                sourceBindings = sourceBindings,
+                progress = progress,
+            )
+            writer.write(",\"appSettings\":")
+            AppSettingsBackupDataSource(container).writeBackupObject(writer, snapshot)
+            writer.write("}")
+        }
+        items.size
+    }
+
     suspend fun restoreLocalLibraryBackup(
         uri: Uri,
         scoreFormat: AnilistScoreFormat,
@@ -94,6 +143,22 @@ internal class BackupDataSource(
     ): BackupRestoreResult = withContext(Dispatchers.IO) {
         val text = container.application.contentResolver
             .readImportBytes(uri, MAX_BACKUP_BYTES).toString(Charsets.UTF_8)
+        val root = runCatching { JSONObject(text) }.getOrNull()
+        if (root?.optString("type") == COMPLETE_BACKUP_TYPE) {
+            require(root.optInt("version", 1) in 1..COMPLETE_BACKUP_VERSION) {
+                "Unsupported complete backup version"
+            }
+            val library = requireNotNull(root.optJSONObject("library")) { "Missing library section in backup" }
+            val appSettings = requireNotNull(root.optJSONObject("appSettings")) { "Missing app settings section in backup" }
+            val libraryResult = restoreTankobunLibraryBackup(
+                parseTankobunLibraryBackupJson(library.toString()),
+            )
+            val settingsResult = AppSettingsBackupDataSource(container).restoreBackupJson(appSettings.toString())
+            return@withContext libraryResult.copy(
+                settingsRestored = true,
+                missingSources = settingsResult.missingSources,
+            )
+        }
         if (!isTankobunLibraryBackupJson(text)) {
             return@withContext restoreMyAnimeListXmlToLocalLibrary(
                 text = text,
@@ -217,3 +282,7 @@ internal class BackupDataSource(
 
 private fun suggestedScheduledTankobunLibraryBackupFileName(): String =
     "tankobun_library_${System.currentTimeMillis()}.json"
+
+
+private const val COMPLETE_BACKUP_TYPE = "tankobun.complete-backup"
+private const val COMPLETE_BACKUP_VERSION = 1
