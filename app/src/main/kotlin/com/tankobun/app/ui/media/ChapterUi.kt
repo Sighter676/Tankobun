@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -482,7 +483,18 @@ internal fun ChapterRow(
         @Composable
         fun ChapterCard() {
             ElevatedCard(
-                modifier = Modifier.combinedClickable(
+                modifier = Modifier
+                    .then(
+                        if (read) {
+                            Modifier.border(
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
+                                chapterShape,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .combinedClickable(
                     onClick = {
                         when {
                             selectingForDownload -> onToggleDownloadSelection()
@@ -495,7 +507,6 @@ internal fun ChapterRow(
                     },
                 ),
                 shape = chapterShape,
-                border = if (read) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)) else null,
                 colors = CardDefaults.elevatedCardColors(containerColor = chapterCardColor),
             ) {
                 ListItem(
