@@ -286,6 +286,7 @@ internal fun MangaDetailScreen(
         label = "Cover zoom scrim",
     )
     LaunchedEffect(media.id) {
+        viewModel.cancelManualReadSelection()
         listState.scrollToItem(0)
     }
     BackHandler(enabled = coverZoomOpen) {
@@ -433,7 +434,14 @@ internal fun MangaDetailScreen(
                                         onToggleChapterListOrder = viewModel::toggleChapterListOrder,
                                         onOpenDownloadActions = { downloadActionsOpen = true },
                                     )
-                                    if (state.selectingDownloadChapters) {
+                                    if (state.selectingReadChapters) {
+                                        ChapterProgressSelectionBar(
+                                            selectedCount = state.selectedReadChapterUrls.size,
+                                            onMarkRead = { viewModel.markSelectedChaptersRead(read = true) },
+                                            onMarkUnread = { viewModel.markSelectedChaptersRead(read = false) },
+                                            onCancel = viewModel::cancelManualReadSelection,
+                                        )
+                                    } else if (state.selectingDownloadChapters) {
                                         ChapterManualDownloadBar(
                                             selectedCount = state.selectedDownloadChapterUrls.size,
                                             onDownloadSelected = viewModel::downloadSelectedChapters,
@@ -495,6 +503,10 @@ internal fun MangaDetailScreen(
                                 selectingForDownload = state.selectingDownloadChapters,
                                 selectedForDownload = chapter.url in state.selectedDownloadChapterUrls,
                                 onToggleDownloadSelection = { viewModel.toggleDownloadChapterSelection(chapter) },
+                                selectingForRead = state.selectingReadChapters,
+                                selectedForRead = chapter.url in state.selectedReadChapterUrls,
+                                onStartReadSelection = { viewModel.startManualReadSelection(chapter) },
+                                onToggleReadSelection = { viewModel.toggleReadChapterSelection(chapter) },
                             )
                         }
                     }

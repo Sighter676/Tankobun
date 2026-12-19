@@ -2,11 +2,14 @@ package com.tankobun.app.ui.media
 
 import com.tankobun.app.ui.icons.TankobunIcons
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -220,6 +224,43 @@ internal fun ChapterManualDownloadBar(
 }
 
 @Composable
+internal fun ChapterProgressSelectionBar(
+    selectedCount: Int,
+    onMarkRead: () -> Unit,
+    onMarkUnread: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = LocalTankobunStyle.current.themeShapes.panel,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.70f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                tankobunString(R.string.chapter_selected_count, selectedCount),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            IconButton(onClick = onMarkRead) {
+                Icon(TankobunIcons.Check, contentDescription = tankobunString(R.string.chapter_mark_read))
+            }
+            IconButton(onClick = onMarkUnread) {
+                Icon(TankobunIcons.Replay, contentDescription = tankobunString(R.string.chapter_mark_unread))
+            }
+            TextButton(onClick = onCancel) {
+                Text(tankobunString(R.string.common_cancel))
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ChapterDownloadActionsDialog(
     keepNextTenDownloads: Boolean,
     onDismiss: () -> Unit,
@@ -336,6 +377,7 @@ internal fun TankobunUiState.downloadForChapter(chapter: SourceChapter): Downloa
         .maxByOrNull { it.updatedAtEpochMillis }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChapterRow(
     chapter: SourceChapter,
@@ -345,9 +387,30 @@ internal fun ChapterRow(
     selectingForDownload: Boolean,
     selectedForDownload: Boolean,
     onToggleDownloadSelection: () -> Unit,
+    selectingForRead: Boolean,
+    selectedForRead: Boolean,
+    onStartReadSelection: () -> Unit,
+    onToggleReadSelection: () -> Unit,
 ) {
-    key(chapter.url, download?.state, download?.completedPages, download?.pageCount, selectingForDownload, selectedForDownload) {
+    key(chapter.url, download?.state, download?.completedPages, download?.pageCount,
+        selectingForDownload, selectedForDownload, selectingForRead, selectedForRead) {
         val chapterShape = RoundedCornerShape(8.dp)
+        val targetCardColor = when {
+            (selectingForDownload && selectedForDownload) || (selectingForRead && selectedForRead) ->
+                MaterialTheme.colorScheme.secondaryContainer
+            read -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
+            else -> MaterialTheme.colorScheme.surface
+        }
+        val chapterCardColor by animateColorAsState(
+            targetValue = targetCardColor,
+            animationSpec = tween(durationMillis = 180),
+            label = "chapterReadSurface",
+        )
+        val chapterTitleColor by animateColorAsState(
+            targetValue = MaterialTheme.colorScheme.onSurface.copy(alpha = if (read) 0.72f else 1f),
+            animationSpec = tween(durationMillis = 180),
+            label = "chapterReadTitle",
+        )
         val latestRead by rememberUpdatedState(read)
         var swipeActionRead by remember(chapter.url) { mutableStateOf(read) }
         var dragOffset by remember(chapter.url) { mutableFloatStateOf(0f) }
@@ -393,21 +456,29 @@ internal fun ChapterRow(
         @Composable
         fun ChapterCard() {
             ElevatedCard(
+                modifier = Modifier.combinedClickable(
+                    onClick = {
+                        when {
+                            selectingForDownload -> onToggleDownloadSelection()
+                            selectingForRead -> onToggleReadSelection()
+                            else -> viewModel.openChapter(chapter)
+                        }
+                    },
+                    onLongClick = {
+                        if (!selectingForDownload && !selectingForRead) onStartReadSelection()
+                    },
+                ),
                 shape = chapterShape,
-                onClick = {
-                    if (selectingForDownload) {
-                        onToggleDownloadSelection()
-                    } else {
-                        viewModel.openChapter(chapter)
-                    }
-                },
+                colors = CardDefaults.elevatedCardColors(containerColor = chapterCardColor),
             ) {
                 ListItem(
-                    leadingContent = if (selectingForDownload) {
+                    leadingContent = if (selectingForDownload || selectingForRead) {
                         {
                             Checkbox(
-                                checked = selectedForDownload,
-                                onCheckedChange = { onToggleDownloadSelection() },
+                                checked = if (selectingForDownload) selectedForDownload else selectedForRead,
+                                onCheckedChange = {
+                                    if (selectingForDownload) onToggleDownloadSelection() else onToggleReadSelection()
+                                },
                             )
                         }
                     } else {
@@ -417,7 +488,7 @@ internal fun ChapterRow(
                         Text(
                             chapter.name,
                             style = bebasNeueChapterTitleStyle(),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (read) 0.66f else 1f),
+                            color = chapterTitleColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -444,7 +515,7 @@ internal fun ChapterRow(
                 )
             }
         }
-        if (selectingForDownload) {
+        if (selectingForDownload || selectingForRead) {
             ChapterCard()
         } else {
             val actionAlignment = if (animatedDragOffset < 0f) Alignment.CenterEnd else Alignment.CenterStart

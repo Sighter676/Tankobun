@@ -217,6 +217,8 @@ data class TankobunUiState(
     val autoUpdateStatusFromReading: Boolean = true,
     val selectingDownloadChapters: Boolean = false,
     val selectedDownloadChapterUrls: Set<String> = emptySet(),
+    val selectingReadChapters: Boolean = false,
+    val selectedReadChapterUrls: Set<String> = emptySet(),
     val selectedSourceId: Long? = null,
     val selectedSourcePackageName: String? = null,
     val readerMode: ReaderMode = ReaderMode.PAGED,

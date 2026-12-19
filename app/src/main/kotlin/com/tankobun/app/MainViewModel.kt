@@ -5364,6 +5364,8 @@ class MainViewModel(
             it.copy(
                 selectingDownloadChapters = true,
                 selectedDownloadChapterUrls = emptySet(),
+                selectingReadChapters = false,
+                selectedReadChapterUrls = emptySet(),
             )
         }
     }
@@ -5387,6 +5389,127 @@ class MainViewModel(
                     selected + chapter.url
                 },
             )
+        }
+    }
+
+    fun startManualReadSelection(chapter: SourceChapter) {
+        _state.update {
+            it.copy(
+                selectingDownloadChapters = false,
+                selectedDownloadChapterUrls = emptySet(),
+                selectingReadChapters = true,
+                selectedReadChapterUrls = setOf(chapter.url),
+            )
+        }
+    }
+
+    fun cancelManualReadSelection() {
+        _state.update {
+            it.copy(
+                selectingReadChapters = false,
+                selectedReadChapterUrls = emptySet(),
+            )
+        }
+    }
+
+    fun toggleReadChapterSelection(chapter: SourceChapter) {
+        _state.update { current ->
+            if (!current.selectingReadChapters) return@update current
+            val next = if (chapter.url in current.selectedReadChapterUrls) {
+                current.selectedReadChapterUrls - chapter.url
+            } else {
+                current.selectedReadChapterUrls + chapter.url
+            }
+            current.copy(
+                selectingReadChapters = next.isNotEmpty(),
+                selectedReadChapterUrls = next,
+            )
+        }
+    }
+
+    fun markSelectedChaptersRead(read: Boolean) {
+        val snapshot = _state.value
+        val media = snapshot.selectedMedia ?: return
+        val chapters = snapshot.readingChapters
+            .filter { it.url in snapshot.selectedReadChapterUrls }
+            .distinctBy { it.url }
+        if (chapters.isEmpty()) {
+            cancelManualReadSelection()
+            return
+        }
+
+        viewModelScope.launch {
+            var latestProgress = snapshot.latestProgress
+            var chapterProgress = snapshot.chapterProgress
+            var highestSyncProgress: Int? = null
+            val readerMode = snapshot.readerMode
+
+            chapters.forEach { chapter ->
+                if (!read) {
+                    snapshot.chapterGroupSelection.versionsOf(chapter)
+                        .filter { it.url != chapter.url }
+                        .forEach { otherVersion ->
+                            val update = readerDataSource.markChapterRead(
+                                mediaId = media.id,
+                                chapter = otherVersion,
+                                read = false,
+                                readerMode = readerMode,
+                                nowMillis = System.currentTimeMillis(),
+                            )
+                            latestProgress = update.latestProgress
+                            chapterProgress = update.chapterProgress
+                        }
+                }
+
+                val update = readerDataSource.markChapterRead(
+                    mediaId = media.id,
+                    chapter = chapter,
+                    read = read,
+                    readerMode = readerMode,
+                    nowMillis = System.currentTimeMillis(),
+                )
+                latestProgress = update.latestProgress
+                chapterProgress = update.chapterProgress
+
+                val chapterSyncProgress = update.syncProgress
+                    ?: chapter.takeIf { read }?.let { snapshot.readingChapters.trackerProgressForChapter(it) }
+                if (chapterSyncProgress != null) {
+                    highestSyncProgress = maxOf(highestSyncProgress ?: 0, chapterSyncProgress)
+                }
+            }
+
+            val syncProgress = highestSyncProgress
+            if (read && syncProgress != null && syncProgress > snapshot.trackedProgressFor(media.id)) {
+                syncAniListProgressFromChapter(
+                    media = media,
+                    chapterProgress = syncProgress,
+                    triggeredByManualRead = true,
+                )
+            }
+
+            _state.update { current ->
+                if (current.selectedMedia?.id != media.id) {
+                    current
+                } else {
+                    val nextTrackingProgress = syncProgress
+                        ?.takeIf { it > (current.trackingProgress.toIntOrNull() ?: 0) }
+                        ?.toString()
+                        ?: current.trackingProgress
+                    current.copy(
+                        latestProgress = latestProgress,
+                        chapterProgress = chapterProgress,
+                        trackingProgress = nextTrackingProgress,
+                        selectingReadChapters = false,
+                        selectedReadChapterUrls = emptySet(),
+                        message = null,
+                    )
+                }
+            }
+            loadRecentReadingProgress()
+            refreshLocalReadingActivity()
+            if (_state.value.keepNextTenDownloads) {
+                ensureNextTenDownloads()
+            }
         }
     }
 
