@@ -248,6 +248,7 @@ internal fun MangaDetailScreen(
     onOpenSourceRepository: () -> Unit,
 ) {
     val backdrop = mediaDetailBackdropColor()
+    val chromeInsets = LocalTankobunChromeInsets.current
     val context = LocalContext.current
     var bannerFailed by remember(media.id, media.bannerImage) { mutableStateOf(false) }
     val heroBackdropImage = media.bannerImage?.takeUnless { bannerFailed } ?: media.coverImage
@@ -347,8 +348,12 @@ internal fun MangaDetailScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = MediaDetailTopOverlayPadding,
-                    bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() +
-                        MediaDetailBottomDockClearance,
+                    bottom = if (state.selectingReadChapters) {
+                        chromeInsets.bottom + MediaDetailSelectionBarClearance
+                    } else {
+                        WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() +
+                            MediaDetailBottomDockClearance
+                    },
                 ),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
@@ -514,7 +519,8 @@ internal fun MangaDetailScreen(
             visible = state.selectingReadChapters && !coverZoomOpen,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp)
+                .padding(bottom = chromeInsets.bottom + MediaDetailSelectionBarGap),
             enter = fadeIn(animationSpec = tween(160)),
             exit = fadeOut(animationSpec = tween(120)),
         ) {
@@ -608,6 +614,8 @@ internal fun mediaDetailActionColor(): Color = MaterialTheme.colorScheme.seconda
 private val MediaDetailContentPadding = 16.dp
 private val MediaDetailTopOverlayPadding = 92.dp
 private val MediaDetailBottomDockClearance = 112.dp
+private val MediaDetailSelectionBarGap = 12.dp
+private val MediaDetailSelectionBarClearance = 144.dp
 private const val CoverZoomScrimAlpha = 0.34f
 
 @Composable
