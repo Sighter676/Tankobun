@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -232,29 +234,53 @@ internal fun ChapterProgressSelectionBar(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = LocalTankobunStyle.current.themeShapes.panel,
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.70f),
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+        tonalElevation = 5.dp,
+        shadowElevation = 10.dp,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                tankobunString(R.string.chapter_selected_count, selectedCount),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            IconButton(onClick = onMarkRead) {
-                Icon(TankobunIcons.Check, contentDescription = tankobunString(R.string.chapter_mark_read))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    tankobunString(R.string.chapter_selected_count, selectedCount),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                TextButton(onClick = onCancel) {
+                    Text(tankobunString(R.string.common_cancel))
+                }
             }
-            IconButton(onClick = onMarkUnread) {
-                Icon(TankobunIcons.Replay, contentDescription = tankobunString(R.string.chapter_mark_unread))
-            }
-            TextButton(onClick = onCancel) {
-                Text(tankobunString(R.string.common_cancel))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = onMarkRead,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Icon(TankobunIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tankobunString(R.string.chapter_mark_read), maxLines = 1)
+                }
+                TextButton(
+                    onClick = onMarkUnread,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(TankobunIcons.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tankobunString(R.string.chapter_mark_unread), maxLines = 1)
+                }
             }
         }
     }
@@ -398,7 +424,7 @@ internal fun ChapterRow(
         val targetCardColor = when {
             (selectingForDownload && selectedForDownload) || (selectingForRead && selectedForRead) ->
                 MaterialTheme.colorScheme.secondaryContainer
-            read -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
+            read -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
             else -> MaterialTheme.colorScheme.surface
         }
         val chapterCardColor by animateColorAsState(
@@ -407,7 +433,7 @@ internal fun ChapterRow(
             label = "chapterReadSurface",
         )
         val chapterTitleColor by animateColorAsState(
-            targetValue = MaterialTheme.colorScheme.onSurface.copy(alpha = if (read) 0.72f else 1f),
+            targetValue = if (read) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             animationSpec = tween(durationMillis = 180),
             label = "chapterReadTitle",
         )
@@ -469,6 +495,7 @@ internal fun ChapterRow(
                     },
                 ),
                 shape = chapterShape,
+                border = if (read) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)) else null,
                 colors = CardDefaults.elevatedCardColors(containerColor = chapterCardColor),
             ) {
                 ListItem(
@@ -505,12 +532,33 @@ internal fun ChapterRow(
                         }
                     },
                     trailingContent = {
-                        ChapterDownloadIndicator(
-                            download = download,
-                            onDownload = { viewModel.enqueueDownload(chapter) },
-                            onResume = { download?.let { viewModel.resumeDownload(it.id) } },
-                            onRetry = { download?.let { viewModel.retryDownload(it.id) } },
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (read) {
+                                Surface(
+                                    modifier = Modifier.size(28.dp),
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            TankobunIcons.Check,
+                                            contentDescription = tankobunString(R.string.chapter_mark_read),
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            ChapterDownloadIndicator(
+                                download = download,
+                                onDownload = { viewModel.enqueueDownload(chapter) },
+                                onResume = { download?.let { viewModel.resumeDownload(it.id) } },
+                                onRetry = { download?.let { viewModel.retryDownload(it.id) } },
+                            )
+                        }
                     },
                 )
             }

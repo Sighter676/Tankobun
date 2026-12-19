@@ -292,6 +292,9 @@ internal fun MangaDetailScreen(
     BackHandler(enabled = coverZoomOpen) {
         coverZoomOpen = false
     }
+    BackHandler(enabled = state.selectingReadChapters) {
+        viewModel.cancelManualReadSelection()
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -434,14 +437,7 @@ internal fun MangaDetailScreen(
                                         onToggleChapterListOrder = viewModel::toggleChapterListOrder,
                                         onOpenDownloadActions = { downloadActionsOpen = true },
                                     )
-                                    if (state.selectingReadChapters) {
-                                        ChapterProgressSelectionBar(
-                                            selectedCount = state.selectedReadChapterUrls.size,
-                                            onMarkRead = { viewModel.markSelectedChaptersRead(read = true) },
-                                            onMarkUnread = { viewModel.markSelectedChaptersRead(read = false) },
-                                            onCancel = viewModel::cancelManualReadSelection,
-                                        )
-                                    } else if (state.selectingDownloadChapters) {
+                                    if (state.selectingDownloadChapters) {
                                         ChapterManualDownloadBar(
                                             selectedCount = state.selectedDownloadChapterUrls.size,
                                             onDownloadSelected = viewModel::downloadSelectedChapters,
@@ -512,6 +508,22 @@ internal fun MangaDetailScreen(
                     }
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = state.selectingReadChapters && !coverZoomOpen,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            enter = fadeIn(animationSpec = tween(160)),
+            exit = fadeOut(animationSpec = tween(120)),
+        ) {
+            ChapterProgressSelectionBar(
+                selectedCount = state.selectedReadChapterUrls.size,
+                onMarkRead = { viewModel.markSelectedChaptersRead(read = true) },
+                onMarkUnread = { viewModel.markSelectedChaptersRead(read = false) },
+                onCancel = viewModel::cancelManualReadSelection,
+            )
         }
 
         if (coverZoomScrimAlpha > 0f) {
