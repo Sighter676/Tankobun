@@ -240,14 +240,12 @@ import com.tankobun.app.ui.shell.*
 
 internal enum class SettingsRoute {
     MAIN,
-    PROFILE,
     APPEARANCE,
     LANGUAGES,
     LIBRARY,
     BROWSE,
     READER,
     DOWNLOADS,
-    ANILIST,
     CUSTOM_LISTS,
     BACKUPS,
     BETA,
@@ -257,10 +255,8 @@ internal enum class SettingsRoute {
 }
 
 internal const val TankobunGithubUrl = "https://github.com/Tankobun/Tankobun"
-internal const val TankobunAniListUrl = "https://anilist.co"
 
 internal val SettingsDetailRoutes = listOf(
-    SettingsRoute.ANILIST,
     SettingsRoute.APPEARANCE,
     SettingsRoute.LANGUAGES,
     SettingsRoute.LIBRARY,
@@ -278,14 +274,12 @@ internal val SettingsDetailRoutes = listOf(
 internal fun SettingsRoute.settingsTitle(): String =
     when (this) {
         SettingsRoute.MAIN -> tankobunString(R.string.common_settings)
-        SettingsRoute.PROFILE -> tankobunString(R.string.settings_profile)
         SettingsRoute.APPEARANCE -> tankobunString(R.string.settings_appearance)
         SettingsRoute.LANGUAGES -> tankobunString(R.string.settings_languages)
         SettingsRoute.LIBRARY -> tankobunString(R.string.common_library)
         SettingsRoute.BROWSE -> tankobunString(R.string.common_browse)
         SettingsRoute.READER -> tankobunString(R.string.common_reader)
         SettingsRoute.DOWNLOADS -> tankobunString(R.string.common_downloads)
-        SettingsRoute.ANILIST -> tankobunString(R.string.catalog_accounts)
         SettingsRoute.CUSTOM_LISTS -> tankobunString(R.string.settings_custom_lists)
         SettingsRoute.BACKUPS -> tankobunString(R.string.settings_backups)
         SettingsRoute.BETA -> tankobunString(R.string.settings_beta)
@@ -296,14 +290,12 @@ internal fun SettingsRoute.settingsTitle(): String =
 internal fun SettingsRoute.pageIcon(): ImageVector =
     when (this) {
         SettingsRoute.MAIN -> TankobunIcons.Settings
-        SettingsRoute.PROFILE -> TankobunIcons.AccountCircle
         SettingsRoute.APPEARANCE -> TankobunIcons.Palette
         SettingsRoute.LANGUAGES -> TankobunIcons.Translate
         SettingsRoute.LIBRARY -> TankobunIcons.CollectionsBookmark
         SettingsRoute.BROWSE -> TankobunIcons.Explore
         SettingsRoute.READER -> TankobunIcons.MenuBook
         SettingsRoute.DOWNLOADS -> TankobunIcons.Download
-        SettingsRoute.ANILIST -> TankobunIcons.Link
         SettingsRoute.CUSTOM_LISTS -> TankobunIcons.FormatListBulleted
         SettingsRoute.BACKUPS -> TankobunIcons.Backup
         SettingsRoute.BETA -> TankobunIcons.Flask
@@ -1904,7 +1896,7 @@ internal fun QuickDrawer(
                             icon = TankobunIcons.Pencil,
                         ) {
                             if (selectedMedia != null) {
-                                AniListTrackingSection(state, viewModel, selectedMedia)
+                                MangaTrackingSection(state, viewModel, selectedMedia)
                             } else {
                                 Text(
                                     tankobunString(R.string.quick_open_manga_tracking),

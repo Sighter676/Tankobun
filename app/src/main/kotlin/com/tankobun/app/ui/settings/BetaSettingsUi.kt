@@ -70,6 +70,9 @@ internal fun BetaFeaturesSettingsScreen(
                 onCheckedChange = { checked -> if (checked) pendingFeature = feature else set(feature, false) },
             )
         }
+        if (state.betaMangaBakaEnabled) {
+            MangaBakaSettings(state, viewModel)
+        }
     }
     pendingFeature?.let { feature ->
         AlertDialog(

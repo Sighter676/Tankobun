@@ -1442,17 +1442,17 @@ internal fun AnilistMedia.publishingYearLabel(compact: Boolean): String {
 }
 
 @Composable
-internal fun AniListTrackingSection(state: TankobunUiState, viewModel: MainViewModel, media: AnilistMedia) {
+internal fun MangaTrackingSection(state: TankobunUiState, viewModel: MainViewModel, media: AnilistMedia) {
     val fixedStatusSelected = state.selectedListEntry?.hiddenFromStatusLists != true ||
         state.trackingStatus != MediaStatus.UNKNOWN
     val selectedFixedStatus = if (fixedStatusSelected) state.trackingStatus else null
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        AniListStatusSelector(
+        TrackingStatusSelector(
             selected = selectedFixedStatus,
             onSelected = viewModel::setTrackingStatus,
         )
 
-        AniListCustomListSelector(
+        CustomListSelector(
             availableLists = (state.anilistCustomLists + state.trackingCustomLists).distinctBy { it.lowercase() },
             selectedLists = state.trackingCustomLists,
             onListSelected = viewModel::setTrackingCustomListSelected,
@@ -1521,13 +1521,6 @@ internal fun AniListTrackingSection(state: TankobunUiState, viewModel: MainViewM
                 } else {
                     null
                 },
-            )
-        }
-        if (state.libraryMode == LibraryMode.ANILIST && !state.loggedIn) {
-            Text(
-                tankobunString(R.string.detail_connect_anilist_tracking),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

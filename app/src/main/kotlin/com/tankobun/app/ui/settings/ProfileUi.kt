@@ -1,7 +1,5 @@
 package com.tankobun.app.ui.settings
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,11 +55,9 @@ import com.tankobun.app.tankobunString
 import com.tankobun.app.state.TankobunUiState
 import com.tankobun.app.state.LocalReadingActivity
 import com.tankobun.app.state.LibraryItem
-import com.tankobun.app.LibraryMode
 import com.tankobun.app.ui.components.TankobunPanel
 import com.tankobun.app.ui.icons.TankobunIcons
 import com.tankobun.app.ui.icons.genreIcon
-import com.tankobun.app.ui.library.LibraryConnectPrompt
 import com.tankobun.app.ui.shell.LocalTankobunChromeInsets
 import com.tankobun.core.model.AnilistMangaStats
 import com.tankobun.core.model.AnilistStatItem
@@ -75,7 +71,6 @@ internal fun ProfileScreen(
     viewModel: MainViewModel,
 ) {
     val chromeInsets = LocalTankobunChromeInsets.current
-    val context = LocalContext.current
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.setCustomProfileAvatarUri(it.toString()) }
     }
@@ -83,11 +78,7 @@ internal fun ProfileScreen(
         uri?.let { viewModel.setCustomProfileBannerUri(it.toString()) }
     }
     LaunchedEffect(Unit) { viewModel.refreshLocalReadingActivity() }
-    val stats = if (state.libraryMode == LibraryMode.ANILIST && state.anilistMangaStats != null) {
-        state.anilistMangaStats
-    } else {
-        state.localMangaStats()
-    }
+    val stats = state.localMangaStats()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -106,18 +97,6 @@ internal fun ProfileScreen(
                 onClearAvatar = { viewModel.setCustomProfileAvatarUri(null) },
                 onClearBanner = { viewModel.setCustomProfileBannerUri(null) },
             )
-        }
-        if (!state.loggedIn) {
-            item {
-                LibraryConnectPrompt(
-                    clientConfigured = state.clientConfigured,
-                    onConnect = {
-                        viewModel.loginUrl()?.let { url ->
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }
-                    },
-                )
-            }
         }
         item {
             ProfileStatisticsDashboard(

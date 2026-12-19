@@ -220,7 +220,7 @@ internal fun SettingsScreen(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val tabletLayout = maxWidth >= 720.dp
-        val detailRoute = if (route == SettingsRoute.MAIN) SettingsRoute.ANILIST else route
+        val detailRoute = if (route == SettingsRoute.MAIN) SettingsRoute.APPEARANCE else route
 
         if (tabletLayout) {
             Row(
@@ -379,9 +379,12 @@ internal fun SettingsDetailContent(
 ) {
     val deviceHasDisplayCutout = hasTabletDisplayCutout()
     when (route) {
-        SettingsRoute.MAIN,
-        SettingsRoute.PROFILE,
-        SettingsRoute.ANILIST -> AniListSettingsScreen(state, viewModel, modifier)
+        SettingsRoute.MAIN -> SettingsIndexPane(
+            state = state,
+            selectedRoute = SettingsRoute.MAIN,
+            onOpenRoute = {},
+            modifier = modifier,
+        )
         SettingsRoute.APPEARANCE -> SettingsDetailPanel(
             title = tankobunString(R.string.settings_appearance),
             subtitle = tankobunString(R.string.settings_appearance_subtitle),
@@ -442,6 +445,12 @@ internal fun SettingsDetailContent(
             subtitle = tankobunString(R.string.settings_browse_subtitle),
             modifier = modifier,
         ) {
+            SettingsToggleRow(
+                title = tankobunString(R.string.settings_show_nsfw_content),
+                subtitle = tankobunString(R.string.settings_show_nsfw_content_desc),
+                checked = state.showNsfwContent,
+                onCheckedChange = viewModel::setShowNsfwContent,
+            )
             Text(tankobunString(R.string.settings_browse_view), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             MediaViewModeRow(selected = state.browseViewMode, onSelect = viewModel::setBrowseViewMode)
             Text(tankobunString(R.string.settings_covers_per_row), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -617,191 +626,6 @@ private fun LibraryNewChapterChecksToggle(
 }
 
 @Composable
-internal fun AniListSettingsScreen(
-    state: TankobunUiState,
-    viewModel: MainViewModel,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    SettingsDetailPanel(
-        title = tankobunString(R.string.catalog_accounts),
-        subtitle = tankobunString(
-            if (state.betaMangaBakaEnabled) R.string.settings_anilist_subtitle else R.string.settings_anilist_subtitle_accounts,
-        ),
-        modifier = modifier,
-    ) {
-        // Choosing a navigation catalog only matters with MangaBaka, a beta feature.
-        if (state.betaMangaBakaEnabled) CatalogNavigationSettings(state.catalogMode, viewModel::setCatalogMode)
-        if (!state.loggedIn) {
-            LibraryConnectPrompt(
-                clientConfigured = state.clientConfigured,
-                onConnect = {
-                    viewModel.loginUrl()?.let { url ->
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                },
-            )
-        }
-        Text(tankobunString(R.string.settings_library_mode), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        FlowRowCompat {
-            TankobunChip(
-                selected = state.libraryMode == LibraryMode.LOCAL,
-                onClick = { viewModel.setLibraryMode(LibraryMode.LOCAL) },
-                enabled = !state.busy,
-                label = { Text(tankobunString(R.string.library_mode_local)) },
-            )
-            TankobunChip(
-                selected = state.libraryMode == LibraryMode.ANILIST,
-                onClick = { viewModel.setLibraryMode(LibraryMode.ANILIST) },
-                enabled = !state.busy,
-                label = { Text(tankobunString(R.string.library_mode_anilist)) },
-            )
-        }
-        if (state.betaMangaBakaEnabled) MangaBakaSettings(state, viewModel)
-        SettingsGroupDivider(label = "AniList")
-        Text(tankobunString(R.string.settings_connection), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        TankobunPanel(
-            modifier = Modifier.fillMaxWidth(),
-            color = LocalTankobunStyle.current.colors.panel,
-            contentColor = LocalTankobunStyle.current.colors.panelContent,
-        ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    state.viewerName?.let { tankobunString(R.string.settings_signed_in_as, it) } ?: if (state.clientConfigured) {
-                        tankobunString(R.string.settings_anilist_ready)
-                    } else {
-                        tankobunString(R.string.settings_anilist_client_setup_needed)
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    tankobunString(R.string.settings_redirect_uri, BuildConfig.ANILIST_REDIRECT_URI),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                state.librarySyncedAtEpochMillis.takeIf { it > 0 }?.let {
-                    Text(
-                        tankobunString(R.string.settings_library_cache, cacheAgeLabel(it)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        if (state.loggedIn) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TankobunActionButton(label = tankobunString(R.string.common_sync_anilist), onClick = viewModel::refreshLibrary)
-                TankobunActionButton(label = tankobunString(R.string.common_sign_out), onClick = viewModel::signOut, filled = false)
-            }
-        }
-        Text(
-            tankobunString(
-                if (state.libraryMode == LibraryMode.LOCAL) {
-                    R.string.settings_library_preferences
-                } else {
-                    R.string.settings_anilist_preferences
-                },
-            ),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        TankobunPanel(
-            modifier = Modifier.fillMaxWidth(),
-            color = LocalTankobunStyle.current.colors.panel,
-            contentColor = LocalTankobunStyle.current.colors.panelContent,
-        ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    tankobunString(
-                        if (state.libraryMode == LibraryMode.LOCAL) {
-                            R.string.settings_library_preferences_desc
-                        } else {
-                            R.string.settings_anilist_preferences_desc
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tankobunString(R.string.settings_title_language), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    FlowRowCompat {
-                        AnilistTitleLanguage.entries.forEach { language ->
-                            TankobunChip(
-                                selected = state.anilistTitleLanguage == language,
-                                onClick = { viewModel.setAnilistTitleLanguage(language) },
-                                enabled = (state.libraryMode == LibraryMode.LOCAL || state.loggedIn) && !state.busy,
-                                label = { Text(language.settingsLabel()) },
-                            )
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tankobunString(R.string.settings_rating_format), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    FlowRowCompat {
-                        AnilistScoreFormat.entries.forEach { format ->
-                            TankobunChip(
-                                selected = state.anilistScoreFormat == format,
-                                onClick = { viewModel.setAnilistScoreFormat(format) },
-                                enabled = (state.libraryMode == LibraryMode.LOCAL || state.loggedIn) && !state.busy,
-                                label = { Text(format.settingsLabel()) },
-                            )
-                        }
-                    }
-                }
-                if (state.libraryMode == LibraryMode.ANILIST && !state.loggedIn) {
-                    Text(
-                        tankobunString(R.string.settings_connect_anilist_before_account_preferences),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        SettingsToggleRow(
-            title = tankobunString(R.string.settings_show_nsfw_content),
-            subtitle = tankobunString(R.string.settings_show_nsfw_content_desc),
-            checked = state.showNsfwContent,
-            onCheckedChange = viewModel::setShowNsfwContent,
-        )
-        Text(tankobunString(R.string.settings_sync_behavior), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        SettingsToggleRow(
-            title = tankobunString(R.string.settings_refresh_library_on_open),
-            subtitle = tankobunString(R.string.settings_refresh_library_on_open_desc),
-            checked = state.anilistRefreshLibraryOnOpen,
-            onCheckedChange = viewModel::setAnilistRefreshLibraryOnOpen,
-            enabled = state.libraryMode == LibraryMode.ANILIST && state.loggedIn,
-        )
-        SettingsToggleRow(
-            title = tankobunString(R.string.settings_auto_save_tracking_edits),
-            subtitle = tankobunString(R.string.settings_auto_save_tracking_edits_desc),
-            checked = state.anilistAutoSaveTrackingChanges,
-            onCheckedChange = viewModel::setAnilistAutoSaveTrackingChanges,
-            enabled = state.libraryMode == LibraryMode.LOCAL || state.loggedIn,
-        )
-        SettingsToggleRow(
-            title = tankobunString(R.string.settings_update_progress_from_reading),
-            subtitle = tankobunString(R.string.settings_update_progress_from_reading_desc),
-            checked = state.anilistAutoSyncReaderProgress,
-            onCheckedChange = viewModel::setAnilistAutoSyncReaderProgress,
-        )
-        SettingsToggleRow(
-            title = tankobunString(R.string.settings_auto_update_status_from_reading),
-            subtitle = tankobunString(R.string.settings_auto_update_status_from_reading_desc),
-            checked = state.autoUpdateStatusFromReading,
-            onCheckedChange = viewModel::setAutoUpdateStatusFromReading,
-        )
-        SettingsToggleRow(
-            title = tankobunString(R.string.settings_include_manual_read_marks),
-            subtitle = tankobunString(R.string.settings_include_manual_read_marks_desc),
-            checked = state.anilistSyncManualReadProgress,
-            onCheckedChange = viewModel::setAnilistSyncManualReadProgress,
-            enabled = state.anilistAutoSyncReaderProgress,
-        )
-    }
-}
-
-@Composable
 private fun ProfileStatsSections(
     stats: AnilistMangaStats,
 ) {
@@ -869,13 +693,10 @@ internal fun ProfileHeaderCard(
 ) {
     val context = LocalContext.current
     val bannerUrl = state.customProfileBannerUri?.takeIf { it.isNotBlank() }
-        ?: state.viewerBannerImageUrl?.takeIf { it.isNotBlank() }
     val avatarUrl = state.customProfileAvatarUri?.takeIf { it.isNotBlank() }
-        ?: state.viewerAvatarUrl?.takeIf { it.isNotBlank() }
-    val profileName = state.viewerName ?: tankobunString(R.string.settings_profile_local_name)
+    val profileName = tankobunString(R.string.settings_profile_local_name)
     val hasBanner = bannerUrl != null
     val headerTextColor = if (hasBanner) Color.White else MaterialTheme.colorScheme.onSurface
-    val headerSecondaryColor = if (hasBanner) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
     val headerTextShadow = if (hasBanner) {
         Shadow(
             color = Color.Black.copy(alpha = 0.72f),
@@ -1035,17 +856,6 @@ internal fun ProfileHeaderCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        if (state.loggedIn) {
-                            tankobunString(R.string.profile_signed_in_label)
-                        } else {
-                            tankobunString(R.string.settings_profile_signed_out)
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(shadow = headerTextShadow),
-                        color = headerSecondaryColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                     Text(
                         profileName,
                         style = MaterialTheme.typography.titleLarge.copy(shadow = headerTextShadow),
