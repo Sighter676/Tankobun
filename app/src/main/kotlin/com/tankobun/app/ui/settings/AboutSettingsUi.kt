@@ -232,7 +232,6 @@ internal fun AboutSettingsScreen(
     ) {
         AboutIdentityContent(
             onOpenGitHub = { uriHandler.openUri("https://github.com/Sighter676/Tankobun") },
-            onOpenAniList = { uriHandler.openUri(TankobunAniListUrl) },
             onOpenMangaBaka = { uriHandler.openUri(MANGA_BAKA_URL) },
             onReplayOnboarding = onReplayOnboarding,
         )
@@ -251,7 +250,6 @@ internal fun AboutSettingsScreen(
 @Composable
 private fun AboutIdentityContent(
     onOpenGitHub: () -> Unit,
-    onOpenAniList: () -> Unit,
     onOpenMangaBaka: () -> Unit,
     onReplayOnboarding: () -> Unit,
 ) {
@@ -279,13 +277,6 @@ private fun AboutIdentityContent(
                     label = tankobunString(R.string.about_github),
                     icon = TankobunIcons.BrandGithub,
                     onClick = onOpenGitHub,
-                    modifier = Modifier.fillMaxWidth(),
-                    filled = false,
-                )
-                TankobunActionButton(
-                    label = tankobunString(R.string.about_anilist_website),
-                    icon = TankobunIcons.Link,
-                    onClick = onOpenAniList,
                     modifier = Modifier.fillMaxWidth(),
                     filled = false,
                 )

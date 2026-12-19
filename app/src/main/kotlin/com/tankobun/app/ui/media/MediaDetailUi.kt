@@ -1469,7 +1469,7 @@ internal fun MangaTrackingSection(state: TankobunUiState, viewModel: MainViewMod
                 suffix = { Text("/ ${media.chapters ?: "?"}") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            AniListScoreInput(
+            MangaScoreInput(
                 scoreFormat = state.anilistScoreFormat,
                 value = state.trackingScore,
                 onValueChange = viewModel::setTrackingScore,
@@ -1527,7 +1527,7 @@ internal fun MangaTrackingSection(state: TankobunUiState, viewModel: MainViewMod
 }
 
 @Composable
-internal fun AniListStatusSelector(selected: MediaStatus?, onSelected: (MediaStatus) -> Unit) {
+internal fun TrackingStatusSelector(selected: MediaStatus?, onSelected: (MediaStatus) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(
@@ -1609,7 +1609,7 @@ internal fun AniListStatusSelector(selected: MediaStatus?, onSelected: (MediaSta
 }
 
 @Composable
-internal fun AniListCustomListSelector(
+internal fun CustomListSelector(
     availableLists: List<String>,
     selectedLists: Set<String>,
     onListSelected: (String, Boolean) -> Unit,
@@ -1714,7 +1714,7 @@ internal fun AniListCustomListSelector(
 }
 
 @Composable
-internal fun AniListScoreInput(
+internal fun MangaScoreInput(
     scoreFormat: AnilistScoreFormat,
     value: String,
     onValueChange: (String) -> Unit,

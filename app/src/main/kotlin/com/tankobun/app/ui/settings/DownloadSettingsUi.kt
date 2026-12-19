@@ -810,19 +810,6 @@ internal fun SettingsToggleRow(
 internal fun SettingsRoute.settingsSummary(state: TankobunUiState): String =
     when (this) {
         SettingsRoute.MAIN -> tankobunString(R.string.common_settings)
-        SettingsRoute.PROFILE -> buildList {
-            add(
-                state.viewerName?.let { tankobunString(R.string.settings_signed_in_as, it) }
-                    ?: tankobunString(R.string.settings_profile_local),
-            )
-            add(
-                if (state.showNsfwContent) {
-                    tankobunString(R.string.settings_nsfw_visible)
-                } else {
-                    tankobunString(R.string.settings_nsfw_hidden)
-                },
-            )
-        }.joinToString(" / ")
         SettingsRoute.APPEARANCE -> buildList {
             val preference = state.themePreference.normalized()
             add(
@@ -848,10 +835,21 @@ internal fun SettingsRoute.settingsSummary(state: TankobunUiState): String =
             )
             if (state.newChapterChecksEnabled) add(tankobunString(R.string.settings_daily_chapter_check_short))
         }.joinToString(" / ")
-        SettingsRoute.BROWSE -> state.browseViewMode.mediaViewSettingsSummary(
-            columns = state.browseCoverColumns,
-            showWholeCovers = state.browseShowWholeCovers,
-        )
+        SettingsRoute.BROWSE -> buildList {
+            add(
+                state.browseViewMode.mediaViewSettingsSummary(
+                    columns = state.browseCoverColumns,
+                    showWholeCovers = state.browseShowWholeCovers,
+                ),
+            )
+            add(
+                if (state.showNsfwContent) {
+                    tankobunString(R.string.settings_nsfw_visible)
+                } else {
+                    tankobunString(R.string.settings_nsfw_hidden)
+                },
+            )
+        }.joinToString(" / ")
         SettingsRoute.READER -> buildList {
             add(state.readerMode.readerModeLabel())
             add(readerGapLabel(state.readerPageGapLevel))
@@ -863,21 +861,6 @@ internal fun SettingsRoute.settingsSummary(state: TankobunUiState): String =
             }
         }.joinToString(" / ")
         SettingsRoute.DOWNLOADS -> state.downloadStorageSummary.totalBytes.formatFileSize()
-        SettingsRoute.ANILIST -> buildList {
-            add(
-                state.viewerName?.let { tankobunString(R.string.settings_signed_in_as, it) }
-                    ?: if (state.clientConfigured) {
-                        tankobunString(R.string.settings_anilist_ready)
-                    } else {
-                        tankobunString(R.string.settings_anilist_client_setup_needed)
-                    },
-            )
-            add(state.anilistTitleLanguage.settingsLabel())
-            add(state.anilistScoreFormat.settingsLabel())
-            if (state.anilistAutoSaveTrackingChanges) add(tankobunString(R.string.settings_auto_save_tracking_edits))
-            if (state.anilistAutoSyncReaderProgress) add(tankobunString(R.string.settings_update_progress_from_reading))
-            if (state.autoUpdateStatusFromReading) add(tankobunString(R.string.settings_auto_update_status_from_reading))
-        }.joinToString(" / ")
         SettingsRoute.CUSTOM_LISTS -> tankobunQuantityString(
             R.plurals.list_count,
             state.anilistCustomLists.size,
