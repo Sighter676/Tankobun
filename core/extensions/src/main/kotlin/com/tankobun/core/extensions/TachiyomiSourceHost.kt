@@ -269,7 +269,7 @@ class TachiyomiSourceHost(
     private fun SourceDescriptor.imageFetchKey(): String = "$packageName:$id"
 
     companion object {
-        private const val SOURCE_IMAGE_FETCH_CONCURRENCY = 5
+        private const val SOURCE_IMAGE_FETCH_CONCURRENCY = 8
         private const val SOURCE_IMAGE_REQUEST_SPACING_MILLIS = 200L
         private const val SOURCE_IMAGE_RETRY_ATTEMPTS = 3
         private const val SOURCE_IMAGE_RETRY_INITIAL_DELAY_MILLIS = 2_500L
