@@ -80,7 +80,7 @@ class DownloadTaskRunnerTest {
     }
 
     @Test
-    fun fetchesUpToFivePagesConcurrently() = runBlocking {
+    fun fetchesUpToEightPagesConcurrently() = runBlocking {
         val activeFetches = AtomicInteger()
         val maxActiveFetches = AtomicInteger()
         val fetcher = object : DownloadPageFetcher {
@@ -101,7 +101,7 @@ class DownloadTaskRunnerTest {
         runner(fetcher, RecordingPageStorage(), RecordingDownloadStateStore(), maxAttempts = 1)
             .run(testJob())
 
-        assertEquals(5, maxActiveFetches.get())
+        assertEquals(8, maxActiveFetches.get())
     }
 
     @Test

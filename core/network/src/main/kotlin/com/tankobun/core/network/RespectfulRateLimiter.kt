@@ -13,7 +13,9 @@ class RespectfulRateLimiter(
 ) {
     private val lock = Any()
     private var nextAllowedAtMillis: Long = 0L
-    private var effectiveSpacingMillis: Long = minSpacingMillis
+    private var serverSpacingMillis: Long = minSpacingMillis
+    private var adaptiveSpacingMillis: Long = 0L
+    private var successfulResponsesSinceBackoff: Int = 0
 
     init {
         require(minSpacingMillis >= 0L) { "minSpacingMillis must not be negative" }
@@ -27,7 +29,7 @@ class RespectfulRateLimiter(
             val waitMillis = synchronized(lock) {
                 val now = timeSource.nowMillis()
                 if (now >= nextAllowedAtMillis) {
-                    nextAllowedAtMillis = saturatedAddMillis(now, effectiveSpacingMillis)
+                    nextAllowedAtMillis = saturatedAddMillis(now, max(serverSpacingMillis, adaptiveSpacingMillis))
                     NO_WAIT_REQUIRED
                 } else {
                     nextAllowedAtMillis - now
@@ -43,6 +45,7 @@ class RespectfulRateLimiter(
         synchronized(lock) {
             val now = timeSource.nowMillis()
             updateSpacingFromServerLimit(headers, now)
+            updateAdaptiveSpacing(statusCode)
 
             serverBackoffMillis(headers, statusCode, now)?.let { delay ->
                 nextAllowedAtMillis = max(nextAllowedAtMillis, saturatedAddMillis(now, delay))
@@ -70,11 +73,44 @@ class RespectfulRateLimiter(
         } else {
             0L
         }
-        effectiveSpacingMillis = max(limitSpacing, remainingBudgetSpacing)
+        // Treat an advertised server quota as a hard floor beneath adaptive backoff.
+        serverSpacingMillis = max(limitSpacing, remainingBudgetSpacing)
+    }
+
+    /** Called when a transport fails before an HTTP response can be inspected. */
+    fun recordTransientFailure() {
+        synchronized(lock) {
+            updateAdaptiveSpacing(503)
+        }
+    }
+
+    private fun updateAdaptiveSpacing(statusCode: Int) {
+        when {
+            statusCode == 408 || statusCode == 425 || statusCode == 429 || statusCode in 500..599 -> {
+                val maximum = max(serverSpacingMillis, MAX_ADAPTIVE_SPACING_MILLIS)
+                adaptiveSpacingMillis = (max(adaptiveSpacingMillis, serverSpacingMillis) * 2L)
+                    .coerceAtMost(maximum)
+                successfulResponsesSinceBackoff = 0
+            }
+            statusCode in 200..299 -> {
+                if (adaptiveSpacingMillis > serverSpacingMillis) {
+                    successfulResponsesSinceBackoff++
+                    if (successfulResponsesSinceBackoff >= SUCCESSFUL_RESPONSES_TO_RECOVER) {
+                        adaptiveSpacingMillis = max(serverSpacingMillis, adaptiveSpacingMillis / 2L)
+                        successfulResponsesSinceBackoff = 0
+                    }
+                } else {
+                    successfulResponsesSinceBackoff = 0
+                }
+            }
+            else -> successfulResponsesSinceBackoff = 0
+        }
     }
 
     private companion object {
         const val DEFAULT_TARGET_UTILIZATION = 0.9
         const val NO_WAIT_REQUIRED = -1L
+        const val MAX_ADAPTIVE_SPACING_MILLIS = 5_000L
+        const val SUCCESSFUL_RESPONSES_TO_RECOVER = 8
     }
 }

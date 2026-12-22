@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.util.Log
+import com.tankobun.core.network.AdaptiveConcurrencyLimiter
 import com.tankobun.core.network.RespectfulRateLimiter
 import com.tankobun.core.network.InputLimitExceededException
 import com.tankobun.core.network.TransferLimitException
@@ -24,8 +25,6 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.TankobunInjektRegistry
@@ -40,7 +39,7 @@ class TachiyomiSourceHost(
     private val sourceCache = mutableMapOf<String, CachedSources>()
     private val sourceLoadLocks = Array(32) { Any() }
     private val updateGate = SourceUpdateGate()
-    private val imageFetchSemaphores = ConcurrentHashMap<String, Semaphore>()
+    private val imageFetchConcurrency = ConcurrentHashMap<String, AdaptiveConcurrencyLimiter>()
     private val imageFetchRateLimiters = ConcurrentHashMap<String, RespectfulRateLimiter>()
 
     init {
@@ -188,16 +187,22 @@ class TachiyomiSourceHost(
             error("${sourceInstance.name} does not support HTTP image loading")
         }
         val fetchKey = source.imageFetchKey()
-        val semaphore = imageFetchSemaphores.computeIfAbsent(fetchKey) { Semaphore(SOURCE_IMAGE_FETCH_CONCURRENCY) }
+        val concurrencyLimiter = imageFetchConcurrency.computeIfAbsent(fetchKey) {
+            AdaptiveConcurrencyLimiter(
+                initialConcurrency = INITIAL_IMAGE_FETCH_CONCURRENCY,
+                maxConcurrency = MAX_IMAGE_FETCH_CONCURRENCY,
+            )
+        }
         val rateLimiter = imageFetchRateLimiters.computeIfAbsent(fetchKey) {
             RespectfulRateLimiter(minSpacingMillis = SOURCE_IMAGE_REQUEST_SPACING_MILLIS)
         }
-        semaphore.withPermit {
+        concurrencyLimiter.withPermit {
             runSourceAction(source, sourceInstance, "image") {
                 fetchImageBytesWithRetries(
                     sourceInstance = sourceInstance,
                     page = page,
                     rateLimiter = rateLimiter,
+                    concurrencyLimiter = concurrencyLimiter,
                     maxAttempts = maxAttempts,
                 )
             }
@@ -208,6 +213,7 @@ class TachiyomiSourceHost(
         sourceInstance: HttpSource,
         page: ReaderPage,
         rateLimiter: RespectfulRateLimiter,
+        concurrencyLimiter: AdaptiveConcurrencyLimiter,
         maxAttempts: Int,
     ): ByteArray {
         val sourcePage = page.toSourcePage()
@@ -228,12 +234,22 @@ class TachiyomiSourceHost(
                         sourcePage = sourcePage,
                         page = page,
                         rateLimiter = rateLimiter,
+                        concurrencyLimiter = concurrencyLimiter,
                     )
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
                 lastError = error
+                val causes = error.causeChain().toList()
+                if (causes.any { it is IOException } &&
+                    causes.none { it is SourceImageHttpException || it is eu.kanade.tachiyomi.network.HttpException }
+                ) {
+                    // Transport failures have no response headers; back off both
+                    // request spacing and in-flight work instead.
+                    rateLimiter.recordTransientFailure()
+                    concurrencyLimiter.recordResponse(503)
+                }
                 if (attempt >= attempts || !error.isTransientSourceImageFailure()) {
                     throw error
                 }
@@ -251,26 +267,43 @@ class TachiyomiSourceHost(
         sourcePage: Page,
         page: ReaderPage,
         rateLimiter: RespectfulRateLimiter,
-    ): ByteArray = sourceInstance.fetchImage(sourcePage).map { response ->
-        // Consume the body within the subscription: cancelling it cancels the
-        // transport even while reading a slow or large image.
-        response.use {
-            rateLimiter.recordResponse(it.headers, it.code)
-            if (!it.isSuccessful) throw SourceImageHttpException(page.index, it.code)
-            val contentType = it.body.contentType()?.toString().orEmpty()
-            it.body.readBytesLimited(TransferLimits.IMAGE_BYTES).also { bytes ->
-                check(bytes.looksLikeImage() || contentType.startsWith("image/", ignoreCase = true)) {
-                    "Page ${page.index + 1} did not return an image"
+        concurrencyLimiter: AdaptiveConcurrencyLimiter,
+    ): ByteArray {
+        var responseCode: Int? = null
+        return try {
+            val bytes = sourceInstance.fetchImage(sourcePage).map { response ->
+                // Consume the body within the subscription: cancelling it cancels
+                // the transport even while reading a slow or large image.
+                response.use {
+                    responseCode = it.code
+                    rateLimiter.recordResponse(it.headers, it.code)
+                    if (!it.isSuccessful) throw SourceImageHttpException(page.index, it.code)
+                    val contentType = it.body.contentType()?.toString().orEmpty()
+                    it.body.readBytesLimited(TransferLimits.IMAGE_BYTES).also { pageBytes ->
+                        check(pageBytes.looksLikeImage() || contentType.startsWith("image/", ignoreCase = true)) {
+                            "Page ${page.index + 1} did not return an image"
+                        }
+                    }
                 }
-            }
+            }.withImageDeadline().awaitSourceValue()
+            responseCode?.let { concurrencyLimiter.recordResponse(it) }
+            bytes
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            responseCode
+                ?.takeIf { it == 408 || it == 425 || it == 429 || it in 500..599 }
+                ?.let { concurrencyLimiter.recordResponse(it) }
+            throw error
         }
-    }.withImageDeadline().awaitSourceValue()
+    }
 
     private fun SourceDescriptor.imageFetchKey(): String = "$packageName:$id"
 
     companion object {
-        private const val SOURCE_IMAGE_FETCH_CONCURRENCY = 5
-        private const val SOURCE_IMAGE_REQUEST_SPACING_MILLIS = 200L
+        private const val INITIAL_IMAGE_FETCH_CONCURRENCY = 3
+        private const val MAX_IMAGE_FETCH_CONCURRENCY = 8
+        private const val SOURCE_IMAGE_REQUEST_SPACING_MILLIS = 150L
         private const val SOURCE_IMAGE_RETRY_ATTEMPTS = 3
         private const val SOURCE_IMAGE_RETRY_INITIAL_DELAY_MILLIS = 2_500L
         private const val SOURCE_IMAGE_RETRY_MAX_DELAY_MILLIS = 15_000L
