@@ -192,6 +192,8 @@
     <string name="reader_background_white">White</string>
     <string name="settings_reader_keep_screen_on">Keep screen on</string>
     <string name="settings_reader_keep_screen_on_desc">Prevent the display from turning off while reading manga pages.</string>
+    <string name="settings_download_next_chapter_while_reading">Download next chapter while reading</string>
+    <string name="settings_download_next_chapter_while_reading_desc">Automatically download the next chapter in the background when you open a chapter.</string>
     <string name="settings_webtoon_chapter_dividers">Webtoon chapter dividers</string>
     <string name="settings_webtoon_chapter_dividers_desc">Show a subtle divider between chapters while scrolling in webtoon mode.</string>
     <string name="settings_webtoon_chapter_dividers_short">Chapter dividers</string>
