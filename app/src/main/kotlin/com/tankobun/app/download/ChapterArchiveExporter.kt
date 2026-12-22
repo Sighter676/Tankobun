@@ -217,6 +217,7 @@ private class PdfChapterWriter(
     private val document: PdfDocument,
 ) {
     private var currentPage: PdfDocument.Page? = null
+    private var pageNumber = 0
     private var y = 0f
 
     private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -326,10 +327,11 @@ private class PdfChapterWriter(
     }
 
     private fun startPage() {
+        pageNumber += 1
         val info = PdfDocument.PageInfo.Builder(
             PAGE_WIDTH.toInt(),
             PAGE_HEIGHT.toInt(),
-            document.pages.size + 1,
+            pageNumber,
         ).create()
         currentPage = document.startPage(info)
         requireNotNull(currentPage).canvas.drawColor(Color.WHITE)
