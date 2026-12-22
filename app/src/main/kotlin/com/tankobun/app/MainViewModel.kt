@@ -4738,8 +4738,8 @@ class MainViewModel(
                     .joinToString(", ") { (sourceKey, count) ->
                         "${plan.sourceNames[sourceKey] ?: sourceKey}: $count"
                     }
-                val status = if (result.queued > 0) {
-                    string(R.string.msg_multi_source_download_started, result.queued, distribution)
+                val status = if (result.changed > 0) {
+                    string(R.string.msg_multi_source_download_started, result.changed, distribution)
                 } else {
                     string(R.string.msg_no_new_downloads, string(R.string.download_label_selected_chapters))
                 }

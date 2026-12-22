@@ -91,6 +91,22 @@ class MultiSourceDownloadLogicTest {
     }
 
     @Test
+    fun zeroNumberMetadataDoesNotCollapseUnnumberedChaptersTogether() {
+        val a1 = chapter(1, 0f, "a1").copy(name = "Unknown special A", chapterNumberText = "0")
+        val a2 = chapter(1, 0f, "a2").copy(name = "Unknown special B", chapterNumberText = "0")
+        val b1 = chapter(2, 0f, "b1").copy(name = "Unknown special A", chapterNumberText = "0")
+        val b2 = chapter(2, 0f, "b2").copy(name = "Unknown special B", chapterNumberText = "0")
+        val plan = planMultiSourceDownloads(
+            listOf(
+                MultiSourceChapterPool("A", "A", 1.0, listOf(a1, a2)),
+                MultiSourceChapterPool("B", "B", 1.0, listOf(b1, b2)),
+            ),
+        )
+        assertEquals(2, plan.chapterCount)
+        assertEquals(2, plan.assignments.size)
+    }
+
+    @Test
     fun contradictoryMetadataIsNotMatchedToAnotherProvidersNumber() {
         val a = chapter(1, 12f).copy(name = "Chapter 12.1", chapterNumberText = "12")
         val b = chapter(2, 12f).copy(name = "Chapter 12.2", chapterNumberText = "12")

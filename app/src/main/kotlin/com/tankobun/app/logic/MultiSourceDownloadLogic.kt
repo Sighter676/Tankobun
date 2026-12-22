@@ -133,10 +133,9 @@ private fun SourceChapter.multiSourceSortNumber(): Double? {
 private fun canonicalChapterNumber(value: String): String? {
     val cleaned = value.trim().lowercase(Locale.ROOT)
     val match = chapterNumberPattern.matchEntire(cleaned) ?: return null
-    val numeric = match.groupValues[1].toBigDecimalOrNull()
-        ?.stripTrailingZeros()
-        ?.toPlainString()
-        ?: return null
+    val parsed = match.groupValues[1].toBigDecimalOrNull() ?: return null
+    if (parsed.signum() <= 0) return null
+    val numeric = parsed.stripTrailingZeros().toPlainString()
     return numeric + match.groupValues[2]
 }
 
