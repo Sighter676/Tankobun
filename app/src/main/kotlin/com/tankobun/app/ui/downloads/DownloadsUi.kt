@@ -223,7 +223,14 @@ internal fun DownloadsScreen(
     var selectedFilter by rememberSaveable { mutableStateOf(DownloadQueueFilter.ALL.name) }
     var newestFirst by rememberSaveable { mutableStateOf(true) }
     val filter = runCatching { DownloadQueueFilter.valueOf(selectedFilter) }.getOrDefault(DownloadQueueFilter.ALL)
-    val visibleDownloads = remember(state.downloads, searchQuery, filter, newestFirst, state.libraryItems) {
+    val downloadSearchTitles = remember(state.libraryItems, state.library, state.selectedMedia) {
+        buildMap {
+            state.library.forEach { put(it.id, it.title.userPreferred) }
+            state.libraryItems.forEach { put(it.media.id, it.media.title.userPreferred) }
+            state.selectedMedia?.let { put(it.id, it.title.userPreferred) }
+        }
+    }
+    val visibleDownloads = remember(state.downloads, searchQuery, filter, newestFirst, downloadSearchTitles) {
         state.downloads
             .filter { job ->
                 when (filter) {
@@ -237,7 +244,7 @@ internal fun DownloadsScreen(
             .filter { job ->
                 searchQuery.isBlank() ||
                     job.chapterName.contains(searchQuery, ignoreCase = true) ||
-                    state.downloadedMediaTitle(job.mediaId).contains(searchQuery, ignoreCase = true)
+                    downloadSearchTitles[job.mediaId].orEmpty().contains(searchQuery, ignoreCase = true)
             }
             .sortedBy { it.createdAtEpochMillis }
             .let { sorted -> if (newestFirst) sorted.reversed() else sorted }
