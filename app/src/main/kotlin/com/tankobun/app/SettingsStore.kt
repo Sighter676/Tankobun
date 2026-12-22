@@ -454,7 +454,7 @@ class SettingsStore(context: Context) {
         preferences.edit().putString(KEY_DOWNLOAD_COMPRESSION_LEVEL, level.name).apply()
     }
     fun maxConcurrentChapterDownloads(): Int =
-        preferences.getInt(KEY_MAX_CONCURRENT_CHAPTER_DOWNLOADS, 3).coerceIn(1, 4)
+        preferences.getInt(KEY_MAX_CONCURRENT_CHAPTER_DOWNLOADS, 4).coerceIn(1, 4)
     fun saveMaxConcurrentChapterDownloads(value: Int) {
         preferences.edit().putInt(KEY_MAX_CONCURRENT_CHAPTER_DOWNLOADS, value.coerceIn(1, 4)).apply()
     }
