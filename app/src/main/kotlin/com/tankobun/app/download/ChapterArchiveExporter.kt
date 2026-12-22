@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -31,8 +32,8 @@ internal class ChapterArchiveExporter(
     private val mediaDao: MediaDao,
 ) {
     /**
-     * A CBZ stays one file. Large PDFs are split into smaller numbered files,
-     * and each part carries the original chapter name in its header.
+     * Creates one complete file for a chapter. PDFs follow the reader's vertical
+     * webtoon flow: source images are stacked full-width without artificial gaps.
      */
     suspend fun export(
         job: DownloadJob,
@@ -55,52 +56,32 @@ internal class ChapterArchiveExporter(
         val resolver = context.contentResolver
         val treeId = DocumentsContract.getTreeDocumentId(folderUri)
         val parentUri = DocumentsContract.buildDocumentUriUsingTree(folderUri, treeId)
-
-        val pdfParts = if (format == DownloadExportFormat.PDF) {
-            pages.indices.toList().chunked(PDF_SOURCE_PAGES_PER_PART)
+        val extension = if (format == DownloadExportFormat.CBZ) "cbz" else "pdf"
+        val mimeType = if (format == DownloadExportFormat.CBZ) {
+            "application/vnd.comicbook+zip"
         } else {
-            listOf(pages.indices.toList())
+            "application/pdf"
         }
-        val totalParts = pdfParts.size
+        val displayName = if (format == DownloadExportFormat.PDF) {
+            safeName(chapter) + ".pdf"
+        } else {
+            safeName(series) + " - " + safeName(chapter) + " - " + suffix + "-" + stamp + ".cbz"
+        }
         val createdUris = mutableListOf<Uri>()
 
         try {
-            pdfParts.forEachIndexed { partZeroIndex, indexes ->
-                val partNumber = partZeroIndex + 1
-                val partSuffix = if (format == DownloadExportFormat.PDF && totalParts > 1) {
-                    " - Partie " + partNumber.toString().padStart(2, '0')
-                } else {
-                    ""
-                }
-                val extension = if (format == DownloadExportFormat.CBZ) "cbz" else "pdf"
-                val mimeType = if (format == DownloadExportFormat.CBZ) {
-                    "application/vnd.comicbook+zip"
-                } else {
-                    "application/pdf"
-                }
-                val displayName = safeName(series) + " - " + safeName(chapter) +
-                    partSuffix + " - " + suffix + "-" + stamp + "." + extension
-                val targetUri = requireNotNull(
-                    DocumentsContract.createDocument(resolver, parentUri, mimeType, displayName),
-                ) { "Android could not create the archive in the selected folder" }
-                createdUris += targetUri
-
-                val output = requireNotNull(resolver.openOutputStream(targetUri, "w")) {
-                    "Android could not open the new archive for writing"
-                }
-                output.use {
-                    val selectedPages = indexes.map { index -> pages[index] to pageFiles[index] }
-                    when (format) {
-                        DownloadExportFormat.CBZ -> writeCbz(it, series, chapter, selectedPages)
-                        DownloadExportFormat.PDF -> {
-                            val partTitle = if (totalParts > 1) {
-                                "$chapter — Partie $partNumber/$totalParts"
-                            } else {
-                                chapter
-                            }
-                            writePdf(it, partTitle, selectedPages)
-                        }
-                    }
+            val targetUri = requireNotNull(
+                DocumentsContract.createDocument(resolver, parentUri, mimeType, displayName),
+            ) { "Android could not create the archive in the selected folder" }
+            createdUris += targetUri
+            val output = requireNotNull(resolver.openOutputStream(targetUri, "w")) {
+                "Android could not open the new archive for writing"
+            }
+            output.use {
+                val selectedPages = pages.indices.map { index -> pages[index] to pageFiles[index] }
+                when (format) {
+                    DownloadExportFormat.CBZ -> writeCbz(it, series, chapter, selectedPages)
+                    DownloadExportFormat.PDF -> writePdf(it, selectedPages)
                 }
             }
             createdUris.toList()
@@ -151,12 +132,11 @@ internal class ChapterArchiveExporter(
 
     private fun writePdf(
         output: OutputStream,
-        chapterTitle: String,
         pages: List<Pair<com.tankobun.core.database.DownloadPageEntity, File>>,
     ) {
         val document = PdfDocument()
         try {
-            val writer = PdfChapterWriter(document, chapterTitle)
+            val writer = PdfChapterWriter(document)
             pages.forEach { pair ->
                 val page = pair.first
                 val file = pair.second
@@ -228,7 +208,6 @@ internal class ChapterArchiveExporter(
         .replace("'", "&apos;")
 
     private companion object {
-        const val PDF_SOURCE_PAGES_PER_PART = 24
         const val PDF_IMAGE_MAX_EDGE = 2400
         val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif")
     }
@@ -236,26 +215,14 @@ internal class ChapterArchiveExporter(
 
 private class PdfChapterWriter(
     private val document: PdfDocument,
-    private val chapterTitle: String,
 ) {
-    private var pageNumber = 0
     private var currentPage: PdfDocument.Page? = null
-    private var y = 68f
+    private var y = 0f
 
-    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.DKGRAY
-        textSize = 10f
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-    }
     private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.BLACK
         textSize = 11.5f
         typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-    }
-    private val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.GRAY
-        textSize = 9f
-        textAlign = Paint.Align.RIGHT
     }
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
@@ -272,9 +239,10 @@ private class PdfChapterWriter(
             }
         }
         if (currentPage == null) startPage()
+        if (y == 0f) y = TEXT_TOP_MARGIN
         if (headingLevel > 0) y += 8f
         val lineHeight = paint.fontSpacing.coerceAtLeast(14f)
-        val maxWidth = PAGE_WIDTH - (PAGE_MARGIN * 2)
+        val maxWidth = PAGE_WIDTH - (TEXT_MARGIN * 2)
         var line = StringBuilder()
 
         fun flushLine() {
@@ -309,98 +277,77 @@ private class PdfChapterWriter(
         y += if (headingLevel > 0) 12f else 10f
     }
 
+    /**
+     * Same vertical layout as the reader: each source image fills the page width
+     * and follows the previous image directly. A long image continues at the top
+     * of the next PDF page from the exact next source row (no overlap or omission).
+     */
     fun addImage(bitmap: Bitmap) {
-        val tallStrip = bitmap.height.toFloat() / bitmap.width.toFloat() > 2.4f
-        if (!tallStrip) {
-            drawImagePage(bitmap)
-            return
-        }
+        val scale = PAGE_WIDTH / bitmap.width.toFloat()
+        var sourceTop = 0
+        while (sourceTop < bitmap.height) {
+            if (currentPage == null) startPage()
 
-        // Split very long webtoon images into sequential slices. A small overlap avoids
-        // losing a line of artwork or dialogue at the transition between two PDF pages.
-        val sliceHeight = (bitmap.width * CONTENT_HEIGHT / CONTENT_WIDTH).toInt().coerceAtLeast(1)
-        val overlap = maxOf(12, bitmap.width / 100)
-        var top = 0
-        while (top < bitmap.height) {
-            val cropTop = if (top == 0) 0 else (top - overlap).coerceAtLeast(0)
-            val cropBottom = minOf(bitmap.height, top + sliceHeight)
-            val slice = Bitmap.createBitmap(bitmap, 0, cropTop, bitmap.width, cropBottom - cropTop)
-            try {
-                drawImagePage(slice)
-            } finally {
-                slice.recycle()
+            val availablePageHeight = PAGE_HEIGHT - y
+            val availableSourceRows = (availablePageHeight / scale).toInt()
+            if (availableSourceRows <= 0) {
+                finishCurrentPage()
+                continue
             }
-            top = cropBottom
+
+            val sourceBottom = minOf(bitmap.height, sourceTop + availableSourceRows)
+            val sourceRect = Rect(0, sourceTop, bitmap.width, sourceBottom)
+            val destinationHeight = (sourceBottom - sourceTop) * scale
+            val destinationRect = RectF(0f, y, PAGE_WIDTH, y + destinationHeight)
+            requireNotNull(currentPage).canvas.drawBitmap(
+                bitmap,
+                sourceRect,
+                destinationRect,
+                imagePaint,
+            )
+
+            y += destinationHeight
+            sourceTop = sourceBottom
+            if (sourceTop < bitmap.height) finishCurrentPage()
         }
     }
 
     fun finish() = finishCurrentPage()
 
-    private fun drawImagePage(bitmap: Bitmap) {
-        finishCurrentPage()
-        startPage()
-        val canvas = requireNotNull(currentPage).canvas
-        canvas.drawColor(Color.WHITE)
-        val scale = minOf(
-            CONTENT_WIDTH / bitmap.width.toFloat(),
-            CONTENT_HEIGHT / bitmap.height.toFloat(),
-        )
-        val width = bitmap.width * scale
-        val height = bitmap.height * scale
-        val left = (PAGE_WIDTH - width) / 2f
-        val top = CONTENT_TOP + (CONTENT_HEIGHT - height) / 2f
-        val destination = RectF(left, top, left + width, top + height)
-
-        // Explicitly clip to the safe content rectangle, after fitting the whole image.
-        // This prevents a page edge from being accidentally cut by the PDF canvas.
-        canvas.save()
-        canvas.clipRect(CONTENT_RECT)
-        canvas.drawBitmap(bitmap, null, destination, imagePaint)
-        canvas.restore()
-        finishCurrentPage()
-    }
-
     private fun drawTextLine(line: String, paint: Paint, lineHeight: Float) {
         if (currentPage == null) startPage()
-        if (y + lineHeight > PAGE_HEIGHT - FOOTER_BOTTOM) {
+        if (y + lineHeight > PAGE_HEIGHT - TEXT_BOTTOM_MARGIN) {
             finishCurrentPage()
             startPage()
+            y = TEXT_TOP_MARGIN
         }
-        requireNotNull(currentPage).canvas.drawText(line, PAGE_MARGIN, y, paint)
+        requireNotNull(currentPage).canvas.drawText(line, TEXT_MARGIN, y, paint)
         y += lineHeight
     }
 
     private fun startPage() {
-        pageNumber += 1
-        val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH.toInt(), PAGE_HEIGHT.toInt(), pageNumber).create()
+        val info = PdfDocument.PageInfo.Builder(
+            PAGE_WIDTH.toInt(),
+            PAGE_HEIGHT.toInt(),
+            document.pages.size + 1,
+        ).create()
         currentPage = document.startPage(info)
-        val canvas = requireNotNull(currentPage).canvas
-        canvas.drawColor(Color.WHITE)
-        val maxTitleWidth = PAGE_WIDTH - PAGE_MARGIN * 2
-        val measuredWidth = titlePaint.measureText(chapterTitle)
-        val textScale = if (measuredWidth > maxTitleWidth) maxTitleWidth / measuredWidth else 1f
-        canvas.save()
-        canvas.scale(textScale, 1f, PAGE_MARGIN, 0f)
-        canvas.drawText(chapterTitle, PAGE_MARGIN, 30f, titlePaint)
-        canvas.restore()
-        y = 66f
+        requireNotNull(currentPage).canvas.drawColor(Color.WHITE)
+        y = 0f
     }
 
     private fun finishCurrentPage() {
         val page = currentPage ?: return
-        page.canvas.drawText(pageNumber.toString(), PAGE_WIDTH - PAGE_MARGIN, PAGE_HEIGHT - 24f, footerPaint)
         document.finishPage(page)
         currentPage = null
+        y = 0f
     }
 
     private companion object {
         const val PAGE_WIDTH = 595f
         const val PAGE_HEIGHT = 842f
-        const val PAGE_MARGIN = 32f
-        const val CONTENT_TOP = 48f
-        const val FOOTER_BOTTOM = 42f
-        const val CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2
-        const val CONTENT_HEIGHT = PAGE_HEIGHT - CONTENT_TOP - FOOTER_BOTTOM
-        val CONTENT_RECT = RectF(PAGE_MARGIN, CONTENT_TOP, PAGE_WIDTH - PAGE_MARGIN, PAGE_HEIGHT - FOOTER_BOTTOM)
+        const val TEXT_MARGIN = 42f
+        const val TEXT_TOP_MARGIN = 52f
+        const val TEXT_BOTTOM_MARGIN = 48f
     }
 }

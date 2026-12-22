@@ -5693,13 +5693,10 @@ class MainViewModel(
                     folderUriString = folder,
                     format = snapshot.downloadExportFormat,
                 )
-            }.onSuccess { exportedFiles ->
-                val message = if (snapshot.downloadExportFormat == DownloadExportFormat.PDF && exportedFiles.size > 1) {
-                    string(R.string.msg_download_exported_parts, exportedFiles.size)
-                } else {
-                    string(R.string.msg_download_exported, snapshot.downloadExportFormat.name)
+            }.onSuccess {
+                _state.update {
+                    it.copy(message = string(R.string.msg_download_exported, snapshot.downloadExportFormat.name))
                 }
-                _state.update { it.copy(message = message) }
             }.onFailure { error ->
                 Log.w(TAG, "Chapter export failed for ${job.chapterName}", error)
                 _state.update { it.copy(message = string(R.string.msg_download_export_failed)) }

@@ -10,8 +10,8 @@ import java.util.Locale
 
 /**
  * Keeps a readable offline image while reducing unnecessarily large source files.
- * Very tall webtoon strips keep their native dimensions; PDF export slices those strips
- * into page-sized segments rather than shrinking the whole strip until its text is tiny.
+ * Very tall webtoon strips keep their native dimensions; PDF export continues them
+ * vertically across physical PDF pages without dropping or repeating image rows.
  */
 internal object DownloadedImageOptimizer {
     data class Result(
