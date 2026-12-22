@@ -166,6 +166,8 @@
     <string name="settings_reading_mode">Reading mode</string>
     <string name="settings_page_gaps">Page gaps</string>
     <string name="settings_screen_orientation">Screen orientation</string>
+    <string name="settings_download_next_chapter_while_reading">Download next chapter while reading</string>
+    <string name="settings_download_next_chapter_while_reading_desc">Automatically download the next chapter in the background when you open a chapter.</string>
     <string name="settings_webtoon_chapter_dividers">Webtoon chapter dividers</string>
     <string name="settings_webtoon_chapter_dividers_desc">Show a subtle divider between chapters while scrolling in webtoon mode.</string>
     <string name="settings_webtoon_chapter_dividers_short">Chapter dividers</string>
