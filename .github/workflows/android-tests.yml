@@ -32,4 +32,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Run app and module unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest test
+        run: bash ./gradlew --no-daemon testDebugUnitTest test
