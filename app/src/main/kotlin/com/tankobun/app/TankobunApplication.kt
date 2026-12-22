@@ -7,6 +7,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.tankobun.app.cache.AdjustableDiskCache
 import com.tankobun.app.download.DownloadedImageOptimizer
+import com.tankobun.app.download.DownloadConcurrencyLimiter
 import coil3.network.cachecontrol.CacheControlCacheStrategy
 import okio.Path.Companion.toOkioPath
 import kotlinx.coroutines.CoroutineScope
@@ -39,8 +40,6 @@ import com.tankobun.core.model.SourceChapter
 import com.tankobun.core.model.SourceDescriptor
 import com.tankobun.core.network.RespectfulRateLimiter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -178,7 +177,12 @@ class AppContainer(application: Application) {
         deleteFilesForMediaSource = { mediaId, sourceId -> deleteDownloadedFilesForMediaSource(mediaId, sourceId) },
         deleteAllFiles = { deleteAllDownloadedFiles() },
     )
-    private val downloadSemaphores = ConcurrentHashMap<Long, Semaphore>()
+    private val downloadConcurrencyLimiters = ConcurrentHashMap<Long, DownloadConcurrencyLimiter>()
+
+    internal suspend fun updateDownloadConcurrencyLimit(limit: Int) {
+        val normalized = limit.coerceIn(1, 4)
+        downloadConcurrencyLimiters.values.forEach { it.updateLimit(normalized) }
+    }
 
     init {
         DownloadWorkerDelegateRegistry.delegate = { jobId -> runDownloadJob(jobId) }
@@ -205,8 +209,12 @@ class AppContainer(application: Application) {
                 scanlator = null,
                 uploadedAtEpochMillis = null,
             )
-        val semaphore = downloadSemaphores.getOrPut(job.sourceId) { Semaphore(DOWNLOAD_SOURCE_CONCURRENCY) }
-        semaphore.withPermit {
+        val maxConcurrent = settingsStore.maxConcurrentChapterDownloads()
+        val limiter = downloadConcurrencyLimiters.getOrPut(job.sourceId) {
+            DownloadConcurrencyLimiter(maxConcurrent)
+        }
+        limiter.updateLimit(maxConcurrent)
+        limiter.withPermit {
             DownloadTaskRunner(
                 pageFetcher = sourcePageFetcher(source, chapter, job),
                 pageStorage = filePageStorage(),
@@ -501,7 +509,6 @@ class AppContainer(application: Application) {
     }
 
     companion object {
-        private const val DOWNLOAD_SOURCE_CONCURRENCY = 1
         private val DOWNLOAD_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif")
     }
 }

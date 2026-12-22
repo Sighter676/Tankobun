@@ -453,6 +453,11 @@ class SettingsStore(context: Context) {
     fun saveDownloadCompressionLevel(level: DownloadCompressionLevel) {
         preferences.edit().putString(KEY_DOWNLOAD_COMPRESSION_LEVEL, level.name).apply()
     }
+    fun maxConcurrentChapterDownloads(): Int =
+        preferences.getInt(KEY_MAX_CONCURRENT_CHAPTER_DOWNLOADS, 3).coerceIn(1, 4)
+    fun saveMaxConcurrentChapterDownloads(value: Int) {
+        preferences.edit().putInt(KEY_MAX_CONCURRENT_CHAPTER_DOWNLOADS, value.coerceIn(1, 4)).apply()
+    }
 
     fun newChapterChecksEnabled(): Boolean =
         preferences.getBoolean(KEY_NEW_CHAPTER_CHECKS_ENABLED, false)
@@ -905,6 +910,7 @@ class SettingsStore(context: Context) {
         const val KEY_DOWNLOAD_EXPORT_FORMAT = "downloads.export.format"
         const val KEY_AUTO_EXPORT_DOWNLOADS = "downloads.auto.export"
         const val KEY_DOWNLOAD_COMPRESSION_LEVEL = "downloads.compression.level"
+        const val KEY_MAX_CONCURRENT_CHAPTER_DOWNLOADS = "downloads.max.concurrent.chapters"
         const val KEY_NEW_CHAPTER_CHECKS_ENABLED = "library.new.chapter.checks.enabled"
         const val KEY_NEW_CHAPTER_CHECK_LAST_RUN_AT = "library.new.chapter.check.last.run.at"
         const val KEY_APP_UPDATE_LAST_CHECK_AT = "app.update.last.check.at"

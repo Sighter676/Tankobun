@@ -365,6 +365,7 @@ class MainViewModel(
             downloadFolderUri = container.settingsStore.downloadFolderUri(),
             downloadExportFormat = container.settingsStore.downloadExportFormat(),
             downloadCompressionLevel = container.settingsStore.downloadCompressionLevel(),
+            maxConcurrentChapterDownloads = container.settingsStore.maxConcurrentChapterDownloads(),
             autoExportDownloads = container.settingsStore.autoExportDownloads(),
             newChapterChecksEnabled = container.settingsStore.newChapterChecksEnabled(),
             lastNewChapterCheckAtEpochMillis = container.settingsStore.lastNewChapterCheckAtEpochMillis(),
@@ -5541,6 +5542,24 @@ class MainViewModel(
         }
     }
 
+    fun downloadSelectedReadChapters() {
+        val snapshot = _state.value
+        val chapters = snapshot.readingChapters
+            .filter { it.url in snapshot.selectedReadChapterUrls }
+            .distinctBy { "${it.sourceId}:${it.url}" }
+        enqueueVisibleChapterDownloads(
+            chapters = chapters,
+            labelRes = R.string.download_label_selected_chapters,
+            stateAfterMessage = {
+                it.copy(
+                    selectingReadChapters = false,
+                    selectedReadChapterUrls = emptySet(),
+                )
+            },
+            replaceCompleted = true,
+        )
+    }
+
     fun downloadSelectedChapters() {
         val snapshot = _state.value
         val chapters = snapshot.readingChapters.filter { it.url in snapshot.selectedDownloadChapterUrls }
@@ -5556,6 +5575,7 @@ class MainViewModel(
         chapters: List<SourceChapter>,
         @StringRes labelRes: Int,
         stateAfterMessage: (TankobunUiState) -> TankobunUiState = { it },
+        replaceCompleted: Boolean = false,
     ) {
         if (reviewSelectedSourceIfNeeded()) return
         viewModelScope.launch {
@@ -5566,7 +5586,11 @@ class MainViewModel(
                 _state.update { stateAfterMessage(it).copy(message = string(R.string.msg_no_label_to_download, label)) }
                 return@launch
             }
-            val result = enqueueChapterDownloads(media.id, distinctChapters)
+            val result = enqueueChapterDownloads(
+                media.id,
+                distinctChapters,
+                replaceCompleted = replaceCompleted,
+            )
             _state.update {
                 stateAfterMessage(it).copy(
                     message = bulkDownloadMessage(label, result),
@@ -5703,6 +5727,15 @@ class MainViewModel(
     fun setDownloadCompressionLevel(level: DownloadCompressionLevel) {
         container.settingsStore.saveDownloadCompressionLevel(level)
         _state.update { it.copy(downloadCompressionLevel = level) }
+    }
+
+    fun setMaxConcurrentChapterDownloads(value: Int) {
+        val limit = value.coerceIn(1, 4)
+        container.settingsStore.saveMaxConcurrentChapterDownloads(limit)
+        _state.update { it.copy(maxConcurrentChapterDownloads = limit) }
+        viewModelScope.launch {
+            container.updateDownloadConcurrencyLimit(limit)
+        }
     }
 
     fun recompressExistingDownloads() {

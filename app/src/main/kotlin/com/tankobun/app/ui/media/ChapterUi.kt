@@ -231,6 +231,7 @@ internal fun ChapterProgressSelectionBar(
     selectedCount: Int,
     onMarkRead: () -> Unit,
     onMarkUnread: () -> Unit,
+    onDownloadSelected: () -> Unit,
     onCancel: () -> Unit,
 ) {
     Surface(
@@ -272,7 +273,7 @@ internal fun ChapterProgressSelectionBar(
                 ) {
                     Icon(TankobunIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(tankobunString(R.string.chapter_mark_read), maxLines = 1)
+                    Text(tankobunString(R.string.chapter_selection_read), maxLines = 1)
                 }
                 TextButton(
                     onClick = onMarkUnread,
@@ -280,7 +281,15 @@ internal fun ChapterProgressSelectionBar(
                 ) {
                     Icon(TankobunIcons.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(tankobunString(R.string.chapter_mark_unread), maxLines = 1)
+                    Text(tankobunString(R.string.chapter_selection_unread), maxLines = 1)
+                }
+                TextButton(
+                    onClick = onDownloadSelected,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(TankobunIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tankobunString(R.string.common_download), maxLines = 1)
                 }
             }
         }

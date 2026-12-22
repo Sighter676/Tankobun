@@ -316,6 +316,21 @@ internal fun DownloadsSettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                SettingsGroupDivider(label = tankobunString(R.string.download_parallel_title))
+                Text(
+                    tankobunString(R.string.download_parallel_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRowCompat {
+                    (1..4).forEach { count ->
+                        TankobunChip(
+                            selected = state.maxConcurrentChapterDownloads == count,
+                            onClick = { viewModel.setMaxConcurrentChapterDownloads(count) },
+                            label = { Text(tankobunString(R.string.download_parallel_option, count)) },
+                        )
+                    }
+                }
                 SettingsGroupDivider(label = tankobunString(R.string.download_export_settings))
                 Text(tankobunString(R.string.download_export_folder), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(

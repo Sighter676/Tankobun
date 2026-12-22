@@ -528,6 +528,7 @@ internal fun MangaDetailScreen(
                 selectedCount = state.selectedReadChapterUrls.size,
                 onMarkRead = { viewModel.markSelectedChaptersRead(read = true) },
                 onMarkUnread = { viewModel.markSelectedChaptersRead(read = false) },
+                onDownloadSelected = viewModel::downloadSelectedReadChapters,
                 onCancel = viewModel::cancelManualReadSelection,
             )
         }
