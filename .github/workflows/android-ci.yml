@@ -41,7 +41,7 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Run JVM and Android unit tests
-        run: ./gradlew --no-daemon test testDebugUnitTest
+        run: bash ./gradlew --no-daemon test testDebugUnitTest
 
       - name: Compile debug app
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: bash ./gradlew --no-daemon :app:assembleDebug
