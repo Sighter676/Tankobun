@@ -5325,12 +5325,8 @@ class MainViewModel(
         viewModelScope.launch {
             val snapshot = _state.value
             val media = snapshot.selectedMedia ?: return@launch
-            val priorCompleted = snapshot.downloads.firstOrNull {
-                it.mediaId == media.id &&
-                    it.sourceId == chapter.sourceId &&
-                    it.chapterUrl == chapter.url &&
-                    it.state == DownloadState.COMPLETE
-            }
+            val priorCompleted = downloadDataSource.latestForChapter(media.id, chapter.url)
+                ?.takeIf { it.state == DownloadState.COMPLETE }
             val replacePriorSessionCopy = priorCompleted != null &&
                 priorCompleted.id !in snapshot.sessionDownloadedJobIds
             val result = enqueueChapterDownloads(

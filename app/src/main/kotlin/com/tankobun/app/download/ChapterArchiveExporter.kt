@@ -148,8 +148,13 @@ internal class ChapterArchiveExporter(
                         writer.addParagraph(block.text, block.headingLevel)
                     }
                 } else {
-                    val optimized = DownloadedImageOptimizer.optimize(file.readBytes(), file.extension)
-                    val bitmap = decodeSizedBitmap(optimized.bytes)
+                    val compressionLevel = compressionLevelProvider()
+                    val optimized = DownloadedImageOptimizer.optimize(
+                        file.readBytes(),
+                        file.extension,
+                        compressionLevel,
+                    )
+                    val bitmap = decodeSizedBitmap(optimized.bytes, compressionLevel.maxDimensionPx)
                         ?: error("Could not decode a downloaded page image")
                     try {
                         writer.addImage(bitmap)
@@ -165,16 +170,16 @@ internal class ChapterArchiveExporter(
         }
     }
 
-    private fun decodeSizedBitmap(bytes: ByteArray): Bitmap? {
+    private fun decodeSizedBitmap(bytes: ByteArray, maxDimensionPx: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         // Do not shrink long webtoon strips: PdfChapterWriter slices them vertically.
         val tallStrip = bounds.outHeight.toFloat() / bounds.outWidth.toFloat() > 2.4f
-        if (!tallStrip) {
+        if (!tallStrip && maxDimensionPx > 0) {
             val edge = maxOf(bounds.outWidth, bounds.outHeight)
-            while (edge / (sample * 2) >= PDF_IMAGE_MAX_EDGE) sample *= 2
+            while (edge / (sample * 2) >= maxDimensionPx) sample *= 2
         }
         return BitmapFactory.decodeByteArray(
             bytes,
@@ -210,7 +215,6 @@ internal class ChapterArchiveExporter(
         .replace("'", "&apos;")
 
     private companion object {
-        const val PDF_IMAGE_MAX_EDGE = 2400
         val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif")
     }
 }
