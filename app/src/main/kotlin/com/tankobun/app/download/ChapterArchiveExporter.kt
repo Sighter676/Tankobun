@@ -164,7 +164,7 @@ internal class ChapterArchiveExporter(
     private fun safeName(value: String): String {
         val cleaned = value.trim()
             .replace("/", " ").replace("\\", " ").replace(":", " ")
-            .replace("*", " ").replace("?", " ").replace(""", " ")
+            .replace("*", " ").replace("?", " ").replace('"', ' ')
             .replace("<", " ").replace(">", " ").replace("|", " ")
             .replace(Regex("\\s+"), " ")
             .trim()
@@ -176,7 +176,7 @@ internal class ChapterArchiveExporter(
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
-        .replace(""", "&quot;")
+        .replace('"'.toString(), "&quot;")
         .replace("'", "&apos;")
 
     private companion object {
