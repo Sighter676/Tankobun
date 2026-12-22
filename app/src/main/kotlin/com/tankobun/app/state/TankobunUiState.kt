@@ -214,6 +214,7 @@ data class TankobunUiState(
     val downloadExportFormat: com.tankobun.app.DownloadExportFormat = com.tankobun.app.DownloadExportFormat.CBZ,
     val downloadCompressionLevel: com.tankobun.app.DownloadCompressionLevel = com.tankobun.app.DownloadCompressionLevel.BALANCED,
     val maxConcurrentChapterDownloads: Int = 3,
+    val autoDownloadChaptersOnOpen: Boolean = false,
     /** Completed chapter badges visible only until the current app process exits. */
     val sessionDownloadedJobIds: Set<String> = emptySet(),
     val recompressingDownloads: Boolean = false,

@@ -6,6 +6,7 @@ on:
       - main
       - ready-rebrand
       - feature/multi-source-chapter-downloads
+      - feature/offline-first-chapter-reading
   pull_request:
     branches:
       - main

@@ -175,6 +175,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,6 +187,8 @@ import java.util.Base64
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+
+private class ReaderChapterDownloadException(message: String) : Exception(message)
 
 private data class ReaderPagePosition(
     val chapterUrl: String,
@@ -373,6 +376,7 @@ class MainViewModel(
             downloadExportFormat = container.settingsStore.downloadExportFormat(),
             downloadCompressionLevel = container.settingsStore.downloadCompressionLevel(),
             maxConcurrentChapterDownloads = container.settingsStore.maxConcurrentChapterDownloads(),
+            autoDownloadChaptersOnOpen = container.settingsStore.autoDownloadChaptersOnOpen(),
             autoExportDownloads = container.settingsStore.autoExportDownloads(),
             newChapterChecksEnabled = container.settingsStore.newChapterChecksEnabled(),
             lastNewChapterCheckAtEpochMillis = container.settingsStore.lastNewChapterCheckAtEpochMillis(),
@@ -4913,6 +4917,9 @@ class MainViewModel(
         val loadJob = viewModelScope.launch {
             _state.update { it.withReaderLoading(chapter) }
             runCatching {
+                if (_state.value.autoDownloadChaptersOnOpen && source != null) {
+                    awaitChapterDownload(media.id, chapter)
+                }
                 readerDataSource.loadPagesForChapter(media.id, chapter, source)
             }.onSuccess { pages ->
                 if (pages.isEmpty() && source == null) {
@@ -4978,12 +4985,61 @@ class MainViewModel(
             }.onFailure { error ->
                 if (error is CancellationException) throw error
                 Log.w(TAG, "Page load failed for ${source?.name ?: "cached source"}/${chapter.name}", error)
-                val readerError = readerLoadErrorFor(localizedContext(), error, source)
+                val readerError = if (error is ReaderChapterDownloadException) {
+                    ReaderLoadError(
+                        title = string(R.string.reader_download_failed_title),
+                        message = error.message ?: string(R.string.reader_download_failed_message),
+                    )
+                } else {
+                    readerLoadErrorFor(localizedContext(), error, source)
+                }
                 _state.update { it.withReaderLoadError(chapter, readerError) }
             }
         }
         readerChapterLoadJob = loadJob
         loadJob.invokeOnCompletion { if (readerChapterLoadJob === loadJob) readerChapterLoadJob = null }
+    }
+
+    private suspend fun awaitChapterDownload(mediaId: Int, chapter: SourceChapter) {
+        val existing = downloadDataSource.latestForChapter(mediaId, chapter.url)
+        if (existing?.state == DownloadState.COMPLETE &&
+            readerDataSource.hasCompleteDownloadedPages(mediaId, chapter)
+        ) {
+            return
+        }
+
+        when (existing?.state) {
+            DownloadState.QUEUED, DownloadState.RUNNING -> Unit
+            DownloadState.PAUSED -> downloadDataSource.resume(existing.id)
+            DownloadState.FAILED -> downloadDataSource.retry(existing.id)
+            DownloadState.COMPLETE, null -> {
+                enqueueChapterDownloads(
+                    mediaId = mediaId,
+                    chapters = listOf(chapter),
+                    retryFailed = true,
+                    replaceCompleted = existing?.state == DownloadState.COMPLETE,
+                )
+            }
+        }
+
+        val queuedJob = downloadDataSource.latestForChapter(mediaId, chapter.url)
+            ?: throw ReaderChapterDownloadException(string(R.string.reader_download_failed_message))
+        val finishedJob = downloadDataSource.observeDownloads().first { jobs ->
+            val current = jobs.firstOrNull { it.id == queuedJob.id }
+            current == null || (current.state != DownloadState.QUEUED && current.state != DownloadState.RUNNING)
+        }.firstOrNull { it.id == queuedJob.id }
+
+        when (finishedJob?.state) {
+            DownloadState.COMPLETE -> {
+                if (!readerDataSource.hasCompleteDownloadedPages(mediaId, chapter)) {
+                    throw ReaderChapterDownloadException(string(R.string.reader_download_failed_message))
+                }
+            }
+            DownloadState.PAUSED -> throw ReaderChapterDownloadException(
+                string(R.string.reader_download_paused_message),
+            )
+            else -> throw ReaderChapterDownloadException(string(R.string.reader_download_failed_message))
+        }
     }
 
     fun retryReaderChapter() {
@@ -5950,6 +6006,11 @@ class MainViewModel(
         viewModelScope.launch {
             container.updateDownloadConcurrencyLimit(limit)
         }
+    }
+
+    fun setAutoDownloadChaptersOnOpen(enabled: Boolean) {
+        container.settingsStore.saveAutoDownloadChaptersOnOpen(enabled)
+        _state.update { it.copy(autoDownloadChaptersOnOpen = enabled) }
     }
 
     fun recompressExistingDownloads() {

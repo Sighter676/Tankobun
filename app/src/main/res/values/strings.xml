@@ -628,6 +628,16 @@
     <string name="download_parallel_title">Simultaneous chapter downloads</string>
     <string name="download_parallel_desc">Set how many chapters from the same source may download at the same time. Remaining chapters wait until a slot is free.</string>
     <string name="download_parallel_option">%1$d at once</string>
+    <string name="download_reader_offline">Offline-first reading</string>
+    <string name="download_auto_open_title">Download when opening a chapter</string>
+    <string name="download_auto_open_desc">When enabled, ReadY downloads and compresses every page before opening the chapter. Reading then uses the saved pages, and already-downloaded chapters open immediately.</string>
+    <string name="reader_download_waiting">Waiting for a download slot or network…</string>
+    <string name="reader_downloading_chapter">Downloading %1$s before opening…</string>
+    <string name="reader_download_progress">%1$d of %2$d pages downloaded</string>
+    <string name="reader_loading_saved_chapter">Download complete. Opening saved pages…</string>
+    <string name="reader_download_failed_title">Chapter download failed</string>
+    <string name="reader_download_failed_message">ReadY could not finish downloading this chapter. Check your connection or the Downloads queue, then tap Try again.</string>
+    <string name="reader_download_paused_message">This chapter’s download is paused. Resume it in Downloads, then tap Try again.</string>
     <string name="download_multi_source_action">Download from multiple sources</string>
     <string name="download_multi_source_action_desc">Combine chapter lists from several sources and distribute chapters between them.</string>
     <string name="download_multi_source_title">Multi-source chapter download</string>

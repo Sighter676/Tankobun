@@ -223,9 +223,14 @@ internal fun FullScreenReader(state: TankobunUiState, viewModel: MainViewModel) 
     val cutoutStartPadding = displayCutoutStartPadding(ignoreDisplayCutout = ignoreDisplayCutout)
     val cutoutEndPadding = displayCutoutEndPadding(ignoreDisplayCutout = ignoreDisplayCutout)
     if (state.readerPages.isEmpty()) {
+        val openingDownload = state.downloads.firstOrNull {
+            it.mediaId == state.selectedMedia?.id && it.chapterUrl == chapter.url
+        }
         ReaderLoadingScreen(
             chapter = chapter,
             error = state.readerError,
+            downloadJob = openingDownload,
+            autoDownloadChaptersOnOpen = state.autoDownloadChaptersOnOpen,
             onRetry = viewModel::retryReaderChapter,
             onClose = viewModel::closeReader,
             ignoreDisplayCutout = ignoreDisplayCutout,
@@ -1168,6 +1173,8 @@ internal fun ReaderModeBadge(label: String, selected: Boolean) {
 internal fun ReaderLoadingScreen(
     chapter: SourceChapter,
     error: ReaderLoadError?,
+    downloadJob: DownloadJob?,
+    autoDownloadChaptersOnOpen: Boolean,
     onRetry: () -> Unit,
     onClose: () -> Unit,
     ignoreDisplayCutout: Boolean,
@@ -1199,14 +1206,44 @@ internal fun ReaderLoadingScreen(
         ) {
             if (error == null) {
                 CircularProgressIndicator(color = Color.White.copy(alpha = 0.86f))
+                val loadingMessage = when {
+                    autoDownloadChaptersOnOpen && downloadJob?.state == DownloadState.QUEUED ->
+                        R.string.reader_download_waiting
+                    autoDownloadChaptersOnOpen && downloadJob?.state == DownloadState.RUNNING ->
+                        R.string.reader_downloading_chapter
+                    autoDownloadChaptersOnOpen && downloadJob?.state == DownloadState.COMPLETE ->
+                        R.string.reader_loading_saved_chapter
+                    else -> R.string.reader_loading_chapter
+                }
                 Text(
-                    tankobunString(R.string.reader_loading_chapter, chapter.name),
+                    if (loadingMessage == R.string.reader_downloading_chapter ||
+                        loadingMessage == R.string.reader_loading_chapter
+                    ) {
+                        tankobunString(loadingMessage, chapter.name)
+                    } else {
+                        tankobunString(loadingMessage)
+                    },
                     color = Color.White.copy(alpha = 0.72f),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
+                if (
+                    autoDownloadChaptersOnOpen &&
+                    downloadJob?.state == DownloadState.RUNNING &&
+                    downloadJob.pageCount > 0
+                ) {
+                    Text(
+                        tankobunString(
+                            R.string.reader_download_progress,
+                            downloadJob.completedPages.coerceAtMost(downloadJob.pageCount),
+                            downloadJob.pageCount,
+                        ),
+                        color = Color.White.copy(alpha = 0.58f),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             } else {
                 Text(
                     error.title,

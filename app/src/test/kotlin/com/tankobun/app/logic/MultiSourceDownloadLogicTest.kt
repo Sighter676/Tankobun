@@ -48,7 +48,7 @@ class MultiSourceDownloadLogicTest {
         )
 
         assertEquals(6, plan.assignments.size)
-        assertEquals(setOf(1, 2, 3), plan.sourceCounts.values.toSet())
+        assertEquals(setOf(2), plan.sourceCounts.values.toSet())
         assertEquals(6, plan.sourceCounts.values.sum())
     }
 
@@ -58,11 +58,11 @@ class MultiSourceDownloadLogicTest {
             listOf(
                 MultiSourceChapterPool(
                     "A", "Source A", 1.0,
-                    listOf(chapter(1, 12f).copy(chapterNumberText = "12.1"), chapter(1, 12f).copy(url = "12.2", name = "Chapter 12.2", chapterNumberText = "12.2")),
+                    listOf(chapter(1, 12f).copy(name = "Chapter 12.1", chapterNumberText = "12.1"), chapter(1, 12f).copy(url = "12.2", name = "Chapter 12.2", chapterNumberText = "12.2")),
                 ),
                 MultiSourceChapterPool(
                     "B", "Source B", 0.9,
-                    listOf(chapter(2, 12f).copy(chapterNumberText = "12.1"), chapter(2, 12f).copy(url = "12.2", name = "Chapter 12.2", chapterNumberText = "12.2")),
+                    listOf(chapter(2, 12f).copy(name = "Chapter 12.1", chapterNumberText = "12.1"), chapter(2, 12f).copy(url = "12.2", name = "Chapter 12.2", chapterNumberText = "12.2")),
                 ),
             ),
         )

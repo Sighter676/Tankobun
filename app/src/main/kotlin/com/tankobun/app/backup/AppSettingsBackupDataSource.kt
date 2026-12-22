@@ -241,6 +241,7 @@ internal class AppSettingsBackupDataSource(
             .put("chapterListStartsAtFirst", snapshot.chapterListStartsAtFirst)
             .put("chapterGroupPreferences", kotlinx.serialization.json.Json.encodeToString(snapshot.chapterGroupPreferences))
             .put("keepNextTenDownloads", snapshot.keepNextTenDownloads)
+            .put("autoDownloadChaptersOnOpen", snapshot.autoDownloadChaptersOnOpen)
             .put("newChapterChecksEnabled", snapshot.newChapterChecksEnabled)
             .put("showNsfwContent", snapshot.showNsfwContent)
             .put("anilistScoreFormat", snapshot.anilistScoreFormat.name)
@@ -378,6 +379,7 @@ internal class AppSettingsBackupDataSource(
         }
         settings.optBooleanOrNull("chapterListStartsAtFirst")?.let(store::saveChapterListStartsAtFirst)
         settings.optBooleanOrNull("keepNextTenDownloads")?.let(store::saveKeepNextTenDownloads)
+        settings.optBooleanOrNull("autoDownloadChaptersOnOpen")?.let(store::saveAutoDownloadChaptersOnOpen)
         settings.optBooleanOrNull("newChapterChecksEnabled")?.let(store::saveNewChapterChecksEnabled)
         settings.optBooleanOrNull("showNsfwContent")?.let(store::saveShowNsfwContent)
         settings.enumOrNull<AnilistScoreFormat>("anilistScoreFormat")?.let(store::saveAnilistScoreFormat)
@@ -448,6 +450,7 @@ internal class AppSettingsBackupDataSource(
             chapterListStartsAtFirst = store.chapterListStartsAtFirst(),
             chapterGroupPreferences = store.chapterGroupPreferences(),
             keepNextTenDownloads = store.keepNextTenDownloads(),
+            autoDownloadChaptersOnOpen = store.autoDownloadChaptersOnOpen(),
             newChapterChecksEnabled = store.newChapterChecksEnabled(),
             lastNewChapterCheckAtEpochMillis = store.lastNewChapterCheckAtEpochMillis(),
             showNsfwContent = store.showNsfwContent(),

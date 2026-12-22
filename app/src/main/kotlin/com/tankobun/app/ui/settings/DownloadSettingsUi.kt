@@ -331,6 +331,32 @@ internal fun DownloadsSettingsScreen(
                         )
                     }
                 }
+                SettingsGroupDivider(label = tankobunString(R.string.download_reader_offline))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            tankobunString(R.string.download_auto_open_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            tankobunString(R.string.download_auto_open_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = state.autoDownloadChaptersOnOpen,
+                        onCheckedChange = viewModel::setAutoDownloadChaptersOnOpen,
+                    )
+                }
                 SettingsGroupDivider(label = tankobunString(R.string.download_export_settings))
                 Text(tankobunString(R.string.download_export_folder), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(

@@ -225,6 +225,16 @@ internal class ReaderDataSource(
             .map { it.toModel() }
             .associateBy { it.chapterUrl }
 
+    suspend fun hasCompleteDownloadedPages(mediaId: Int, chapter: SourceChapter): Boolean = withContext(Dispatchers.IO) {
+        val job = container.database.downloadDao().completedForChapter(mediaId, chapter.url)
+            ?: return@withContext false
+        if (job.pageCount <= 0) return@withContext false
+        val stored = container.database.downloadPageDao().pagesForChapter(mediaId, chapter.url)
+        stored.size == job.pageCount && stored.all { page ->
+            File(page.filePath).let { it.isFile && it.length() > 0L }
+        }
+    }
+
     private suspend fun cachedDownloadedPages(mediaId: Int, chapter: SourceChapter): List<ReaderPage> {
         val job = container.database.downloadDao().completedForChapter(mediaId, chapter.url) ?: return emptyList()
         val stored = container.database.downloadPageDao().pagesForChapter(mediaId, chapter.url)
