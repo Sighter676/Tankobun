@@ -30,6 +30,7 @@ import com.tankobun.app.ui.components.TankobunDialogHeader
 import com.tankobun.core.model.SourceSearchResult
 
 @Composable
+// Offers verified providers and lets users combine their uneven chapter catalogs.
 internal fun MultiSourceDownloadDialog(
     state: TankobunUiState,
     viewModel: MainViewModel,
