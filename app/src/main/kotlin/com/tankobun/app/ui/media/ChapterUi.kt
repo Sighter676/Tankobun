@@ -305,6 +305,7 @@ internal fun ChapterDownloadActionsDialog(
     onDownloadNextTen: () -> Unit,
     onKeepNextTenChange: (Boolean) -> Unit,
     onSelectManually: () -> Unit,
+    onMultiSourceDownload: () -> Unit,
 ) {
     TankobunDialog(onDismiss = onDismiss, maxHeight = 640.dp) {
         TankobunDialogHeader(title = tankobunString(R.string.chapter_download_dialog_title), onDismiss = onDismiss)
@@ -355,6 +356,11 @@ internal fun ChapterDownloadActionsDialog(
             title = tankobunString(R.string.chapter_select_manually),
             subtitle = tankobunString(R.string.chapter_select_manually_desc),
             onClick = onSelectManually,
+        )
+        ChapterDownloadActionRow(
+            title = tankobunString(R.string.download_multi_source_action),
+            subtitle = tankobunString(R.string.download_multi_source_action_desc),
+            onClick = onMultiSourceDownload,
         )
     }
 }

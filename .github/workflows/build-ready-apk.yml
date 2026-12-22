@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - ready-rebrand
+      - feature/multi-source-chapter-downloads
   pull_request:
     branches:
       - main

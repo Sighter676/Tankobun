@@ -272,6 +272,9 @@ internal fun MangaDetailScreen(
         SourcePickerScreen(state, viewModel, media, onSetupSources)
         return
     }
+    if (state.multiSourceDownloadOpen) {
+        MultiSourceDownloadDialog(state, viewModel)
+    }
     val detailBlur by animateDpAsState(
         targetValue = when {
             state.sourcePickerOpen || sourceSetupOpen -> 8.dp
@@ -472,6 +475,10 @@ internal fun MangaDetailScreen(
                                 onSelectManually = {
                                     downloadActionsOpen = false
                                     viewModel.startManualDownloadSelection()
+                                },
+                                onMultiSourceDownload = {
+                                    downloadActionsOpen = false
+                                    viewModel.openMultiSourceDownloader()
                                 },
                             )
                         }

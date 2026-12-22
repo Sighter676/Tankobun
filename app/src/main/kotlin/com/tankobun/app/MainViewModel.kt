@@ -20,6 +20,8 @@ import com.tankobun.app.extensions.ExtensionDataSource
 import com.tankobun.app.extensions.ExtensionApkValidationException
 import com.tankobun.app.extensions.InstalledExtensionVersion
 import com.tankobun.app.logic.ChapterCountResolver
+import com.tankobun.app.logic.MultiSourceChapterPool
+import com.tankobun.app.logic.planMultiSourceDownloads
 import com.tankobun.app.logic.CONTINUE_READING_LIMIT
 import com.tankobun.app.logic.ExtensionUpdateResult
 import com.tankobun.app.logic.pendingExtensionUpdates
@@ -164,6 +166,11 @@ import com.tankobun.core.model.SourceSearchResult
 import com.tankobun.core.model.withTitleLanguage
 import com.tankobun.core.model.withFallbackDetails
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -4551,6 +4558,213 @@ class MainViewModel(
 
     private fun sourcePickerSources(): List<SourceDescriptor> {
         return _state.value.sourcePickerSources()
+    }
+
+    fun openMultiSourceDownloader() {
+        val snapshot = _state.value
+        val media = snapshot.selectedMedia ?: return
+        val sources = snapshot.sourcePickerSources().filter { it.supports(media) }
+        _state.update {
+            it.copy(
+                multiSourceDownloadOpen = true,
+                multiSourceDownloadLoading = sources.isNotEmpty(),
+                multiSourceDownloadStarting = false,
+                multiSourceDownloadMessage = null,
+                multiSourceDownloadMatches = emptyList(),
+                selectedMultiSourceMatchKeys = emptySet(),
+            )
+        }
+        if (sources.isEmpty()) {
+            _state.update {
+                it.copy(
+                    multiSourceDownloadLoading = false,
+                    multiSourceDownloadMessage = string(R.string.download_multi_source_no_matches),
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                sourceDataSource.searchVerifiedMatches(
+                    media = media,
+                    sources = sources,
+                    now = System.currentTimeMillis(),
+                )
+            }.onSuccess { verified ->
+                sourceDataSource.cacheVerifiedMatches(media.id, verified.matches)
+                val currentSourceKey = verified.matches.firstOrNull { match ->
+                    match.source.id == snapshot.selectedSourceId &&
+                        match.source.packageName == snapshot.selectedSourcePackageName &&
+                        match.manga.url == snapshot.selectedSourceManga?.url
+                }?.sourceMatchKey()
+                _state.update { current ->
+                    if (!current.multiSourceDownloadOpen || current.selectedMedia?.id != media.id) {
+                        current
+                    } else {
+                        current.copy(
+                            multiSourceDownloadLoading = false,
+                            multiSourceDownloadMatches = verified.matches,
+                            sourceMatchChapterCounts = current.sourceMatchChapterCounts + verified.chapterCounts,
+                            selectedMultiSourceMatchKeys = setOfNotNull(currentSourceKey),
+                            multiSourceDownloadMessage = if (verified.matches.isEmpty()) {
+                                string(R.string.download_multi_source_no_matches)
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Multi-source manga search failed for ${media.title.userPreferred}", error)
+                _state.update { current ->
+                    if (!current.multiSourceDownloadOpen || current.selectedMedia?.id != media.id) current
+                    else current.copy(
+                        multiSourceDownloadLoading = false,
+                        multiSourceDownloadMessage = string(R.string.download_multi_source_no_matches),
+                    )
+                }
+            }
+        }
+    }
+
+    fun closeMultiSourceDownloader() {
+        _state.update {
+            it.copy(
+                multiSourceDownloadOpen = false,
+                multiSourceDownloadLoading = false,
+                multiSourceDownloadStarting = false,
+                multiSourceDownloadMatches = emptyList(),
+                selectedMultiSourceMatchKeys = emptySet(),
+                multiSourceDownloadMessage = null,
+            )
+        }
+    }
+
+    fun toggleMultiSourceSource(match: SourceSearchResult) {
+        val key = match.sourceMatchKey()
+        _state.update { current ->
+            val next = if (key in current.selectedMultiSourceMatchKeys) {
+                current.selectedMultiSourceMatchKeys - key
+            } else {
+                current.selectedMultiSourceMatchKeys + key
+            }
+            current.copy(selectedMultiSourceMatchKeys = next)
+        }
+    }
+
+    fun startMultiSourceDownload() {
+        val snapshot = _state.value
+        val media = snapshot.selectedMedia ?: return
+        val selectedMatches = snapshot.multiSourceDownloadMatches.filter {
+            it.sourceMatchKey() in snapshot.selectedMultiSourceMatchKeys
+        }
+        if (selectedMatches.size < 2) {
+            _state.update {
+                it.copy(multiSourceDownloadMessage = string(R.string.download_multi_source_need_two))
+            }
+            return
+        }
+        if (snapshot.multiSourceDownloadStarting) return
+
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    multiSourceDownloadStarting = true,
+                    multiSourceDownloadMessage = null,
+                )
+            }
+            try {
+                val now = System.currentTimeMillis()
+                val sourceLoadLimit = Semaphore(3)
+                val loadedSources = supervisorScope {
+                    selectedMatches.map { match ->
+                        async {
+                            sourceLoadLimit.withPermit {
+                                match to runCatching {
+                                    sourceDataSource.loadChapters(
+                                        source = match.source,
+                                        manga = match.manga,
+                                        mediaId = media.id,
+                                        now = now,
+                                    )
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }
+
+                val pools = loadedSources.mapNotNull { (match, result) ->
+                    result.getOrNull()?.let { loaded ->
+                        MultiSourceChapterPool(
+                            sourceKey = match.sourceMatchKey(),
+                            sourceName = match.source.name,
+                            matchScore = match.score,
+                            chapters = loaded.chapters,
+                        )
+                    }
+                }
+
+                if (pools.size < 2) {
+                    _state.update {
+                        it.copy(
+                            multiSourceDownloadStarting = false,
+                            multiSourceDownloadMessage = string(R.string.download_multi_source_load_failed),
+                        )
+                    }
+                    return@launch
+                }
+
+                val plan = planMultiSourceDownloads(pools)
+                if (plan.assignments.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            multiSourceDownloadStarting = false,
+                            multiSourceDownloadMessage = string(R.string.download_multi_source_no_chapters),
+                        )
+                    }
+                    return@launch
+                }
+
+                val result = enqueueChapterDownloads(
+                    mediaId = media.id,
+                    chapters = plan.assignments.map { it.chapter },
+                    retryFailed = true,
+                    replaceCompleted = false,
+                )
+                val distribution = plan.sourceCounts.entries
+                    .sortedBy { it.key }
+                    .joinToString(", ") { (sourceKey, count) ->
+                        "${plan.sourceNames[sourceKey] ?: sourceKey}: $count"
+                    }
+                val status = if (result.queued > 0) {
+                    string(R.string.msg_multi_source_download_started, result.queued, distribution)
+                } else {
+                    string(R.string.msg_no_new_downloads, string(R.string.download_label_selected_chapters))
+                }
+                _state.update {
+                    it.copy(
+                        multiSourceDownloadOpen = false,
+                        multiSourceDownloadStarting = false,
+                        multiSourceDownloadMatches = emptyList(),
+                        selectedMultiSourceMatchKeys = emptySet(),
+                        multiSourceDownloadMessage = null,
+                        message = status,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                Log.w(TAG, "Multi-source chapter download failed for ${media.title.userPreferred}", error)
+                _state.update {
+                    it.copy(
+                        multiSourceDownloadStarting = false,
+                        multiSourceDownloadMessage = string(R.string.msg_multi_source_download_failed),
+                    )
+                }
+            }
+        }
     }
 
     private fun publishSourcePickerUpdate(requestId: Long, mediaId: Int, update: SourcePickerSearchUpdate) {

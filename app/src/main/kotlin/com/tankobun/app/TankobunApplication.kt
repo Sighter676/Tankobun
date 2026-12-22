@@ -47,7 +47,6 @@ import uy.kohesive.injekt.TankobunInjektRegistry
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class TankobunApplication : Application() {
@@ -177,11 +176,12 @@ class AppContainer(application: Application) {
         deleteFilesForMediaSource = { mediaId, sourceId -> deleteDownloadedFilesForMediaSource(mediaId, sourceId) },
         deleteAllFiles = { deleteAllDownloadedFiles() },
     )
-    private val downloadConcurrencyLimiters = ConcurrentHashMap<Long, DownloadConcurrencyLimiter>()
+    private val downloadConcurrencyLimiter by lazy {
+        DownloadConcurrencyLimiter(settingsStore.maxConcurrentChapterDownloads())
+    }
 
     internal suspend fun updateDownloadConcurrencyLimit(limit: Int) {
-        val normalized = limit.coerceIn(1, 4)
-        downloadConcurrencyLimiters.values.forEach { it.updateLimit(normalized) }
+        downloadConcurrencyLimiter.updateLimit(limit.coerceIn(1, 4))
     }
 
     init {
@@ -209,12 +209,8 @@ class AppContainer(application: Application) {
                 scanlator = null,
                 uploadedAtEpochMillis = null,
             )
-        val maxConcurrent = settingsStore.maxConcurrentChapterDownloads()
-        val limiter = downloadConcurrencyLimiters.getOrPut(job.sourceId) {
-            DownloadConcurrencyLimiter(maxConcurrent)
-        }
-        limiter.updateLimit(maxConcurrent)
-        limiter.withPermit {
+        downloadConcurrencyLimiter.updateLimit(settingsStore.maxConcurrentChapterDownloads())
+        downloadConcurrencyLimiter.withPermit {
             DownloadTaskRunner(
                 pageFetcher = sourcePageFetcher(source, chapter, job),
                 pageStorage = filePageStorage(),
