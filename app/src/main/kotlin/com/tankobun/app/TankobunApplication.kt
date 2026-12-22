@@ -354,7 +354,9 @@ class AppContainer(application: Application) {
     }
 
     companion object {
-        private const val DOWNLOAD_SOURCE_CONCURRENCY = 1
+        // Allow two chapters to make progress together; the shared source-host semaphore
+        // still bounds total image requests across both chapter workers.
+        private const val DOWNLOAD_SOURCE_CONCURRENCY = 2
         private val DOWNLOAD_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif")
     }
 }
