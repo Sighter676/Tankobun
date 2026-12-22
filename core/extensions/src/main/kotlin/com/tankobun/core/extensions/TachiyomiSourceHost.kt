@@ -234,6 +234,7 @@ class TachiyomiSourceHost(
                         sourcePage = sourcePage,
                         page = page,
                         rateLimiter = rateLimiter,
+                        concurrencyLimiter = concurrencyLimiter,
                     )
                 }
             } catch (error: CancellationException) {
