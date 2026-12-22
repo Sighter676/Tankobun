@@ -5574,8 +5574,8 @@ class MainViewModel(
     private fun enqueueVisibleChapterDownloads(
         chapters: List<SourceChapter>,
         @StringRes labelRes: Int,
-        stateAfterMessage: (TankobunUiState) -> TankobunUiState = { it },
         replaceCompleted: Boolean = false,
+        stateAfterMessage: (TankobunUiState) -> TankobunUiState = { it },
     ) {
         if (reviewSelectedSourceIfNeeded()) return
         viewModelScope.launch {
