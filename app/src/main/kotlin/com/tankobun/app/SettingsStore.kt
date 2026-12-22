@@ -364,6 +364,13 @@ class SettingsStore(context: Context) {
         preferences.edit().putBoolean(KEY_READER_WEBTOON_CHAPTER_DIVIDERS, enabled).apply()
     }
 
+    fun downloadNextChapterWhileReading(): Boolean =
+        preferences.getBoolean(KEY_DOWNLOAD_NEXT_CHAPTER_WHILE_READING, false)
+
+    fun saveDownloadNextChapterWhileReading(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_DOWNLOAD_NEXT_CHAPTER_WHILE_READING, enabled).apply()
+    }
+
     fun readerDirection(): ReaderDirection =
         preferences.getString(KEY_READER_DIRECTION, null)
             ?.let { stored -> runCatching { ReaderDirection.valueOf(stored) }.getOrNull() }
@@ -905,6 +912,7 @@ class SettingsStore(context: Context) {
         const val KEY_READER_MODE = "reader.mode"
         const val KEY_READER_PAGE_GAP_LEVEL = "reader.page.gap.level"
         const val KEY_READER_WEBTOON_CHAPTER_DIVIDERS = "reader.webtoon.chapter.dividers"
+        const val KEY_DOWNLOAD_NEXT_CHAPTER_WHILE_READING = "reader.download.next.chapter"
         const val KEY_READER_SCREEN_ORIENTATION = "reader.screen.orientation"
         const val KEY_READER_DIRECTION = "reader.direction"
         const val KEY_READER_BACKGROUND = "reader.background"
