@@ -145,7 +145,7 @@ internal fun supportedAcceptEncoding(encoding: String?): String? {
 }
 
 internal class PoliteHostThrottleInterceptor(
-    minSpacingMillis: Long = 200L,
+    minSpacingMillis: Long = 150L,
 ) : Interceptor {
     private val spacingMillis = minSpacingMillis
     private val throttles = ConcurrentHashMap<String, RequestThrottle>()

@@ -69,6 +69,30 @@ class RespectfulRateLimiterTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun transientFailuresBackOffAndSustainedSuccessRecoversSpacing() = runTest {
+        val limiter = RespectfulRateLimiter(
+            minSpacingMillis = 100L,
+            timeSource = TimeSource { testScheduler.currentTime },
+        )
+
+        limiter.recordResponse(Headers.headersOf(), statusCode = 429)
+        limiter.awaitTurn()
+        limiter.awaitTurn()
+        assertEquals(200L, testScheduler.currentTime)
+
+        repeat(8) {
+            limiter.recordResponse(Headers.headersOf(), statusCode = 200)
+        }
+        limiter.awaitTurn()
+        limiter.awaitTurn()
+
+        // The initial pair used 200 ms spacing after the 429; after eight clean
+        // responses, spacing recovers to the configured 100 ms baseline.
+        assertEquals(500L, testScheduler.currentTime)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun lowRemainingBudgetSlowsRequestsUntilReset() = runTest {
         val baseTime = 1_000_000L
         val limiter = RespectfulRateLimiter(

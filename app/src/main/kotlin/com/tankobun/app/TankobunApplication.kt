@@ -354,7 +354,9 @@ class AppContainer(application: Application) {
     }
 
     companion object {
-        private const val DOWNLOAD_SOURCE_CONCURRENCY = 1
+        // Allow two chapter workers per source; page requests are still governed
+        // by the shared per-source adaptive concurrency limiter.
+        private const val DOWNLOAD_SOURCE_CONCURRENCY = 2
         private val DOWNLOAD_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif")
     }
 }
