@@ -556,6 +556,12 @@ internal fun SettingsDetailContent(
 
             SettingsGroupDivider(label = tankobunString(R.string.settings_reader_behavior_group))
             SettingsToggleRow(
+                title = tankobunString(R.string.settings_download_next_chapter_while_reading),
+                subtitle = tankobunString(R.string.settings_download_next_chapter_while_reading_desc),
+                checked = state.downloadNextChapterWhileReading,
+                onCheckedChange = viewModel::setDownloadNextChapterWhileReading,
+            )
+            SettingsToggleRow(
                 title = tankobunString(R.string.settings_webtoon_chapter_dividers),
                 subtitle = tankobunString(R.string.settings_webtoon_chapter_dividers_desc),
                 checked = state.showWebtoonChapterDividers,
