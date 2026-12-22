@@ -14,7 +14,7 @@ class RespectfulRateLimiter(
     private val lock = Any()
     private var nextAllowedAtMillis: Long = 0L
     private var serverSpacingMillis: Long = minSpacingMillis
-    private var adaptiveSpacingMillis: Long = minSpacingMillis
+    private var adaptiveSpacingMillis: Long = 0L
     private var successfulResponsesSinceBackoff: Int = 0
 
     init {
@@ -74,7 +74,7 @@ class RespectfulRateLimiter(
             0L
         }
         // Treat an advertised server quota as a hard floor beneath adaptive backoff.
-        serverSpacingMillis = max(minSpacingMillis, max(limitSpacing, remainingBudgetSpacing))
+        serverSpacingMillis = max(limitSpacing, remainingBudgetSpacing)
     }
 
     /** Called when a transport fails before an HTTP response can be inspected. */
@@ -87,16 +87,16 @@ class RespectfulRateLimiter(
     private fun updateAdaptiveSpacing(statusCode: Int) {
         when {
             statusCode == 408 || statusCode == 425 || statusCode == 429 || statusCode in 500..599 -> {
-                val maximum = max(minSpacingMillis, MAX_ADAPTIVE_SPACING_MILLIS)
-                adaptiveSpacingMillis = (max(adaptiveSpacingMillis, minSpacingMillis) * 2L)
+                val maximum = max(serverSpacingMillis, MAX_ADAPTIVE_SPACING_MILLIS)
+                adaptiveSpacingMillis = (max(adaptiveSpacingMillis, serverSpacingMillis) * 2L)
                     .coerceAtMost(maximum)
                 successfulResponsesSinceBackoff = 0
             }
             statusCode in 200..299 -> {
-                if (adaptiveSpacingMillis > minSpacingMillis) {
+                if (adaptiveSpacingMillis > serverSpacingMillis) {
                     successfulResponsesSinceBackoff++
                     if (successfulResponsesSinceBackoff >= SUCCESSFUL_RESPONSES_TO_RECOVER) {
-                        adaptiveSpacingMillis = max(minSpacingMillis, adaptiveSpacingMillis / 2L)
+                        adaptiveSpacingMillis = max(serverSpacingMillis, adaptiveSpacingMillis / 2L)
                         successfulResponsesSinceBackoff = 0
                     }
                 } else {
