@@ -166,6 +166,8 @@
     <string name="settings_reading_mode">阅读模式</string>
     <string name="settings_page_gaps">页面间距</string>
     <string name="settings_screen_orientation">屏幕方向</string>
+    <string name="settings_download_next_chapter_while_reading">阅读时下载下一章</string>
+    <string name="settings_download_next_chapter_while_reading_desc">打开章节后，在后台自动下载下一章。</string>
     <string name="settings_webtoon_chapter_dividers">Webtoon 章节分隔线</string>
     <string name="settings_webtoon_chapter_dividers_desc">在 webtoon 模式滚动时，在章节之间显示细微分隔线。</string>
     <string name="settings_webtoon_chapter_dividers_short">章节分隔线</string>
