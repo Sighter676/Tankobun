@@ -83,8 +83,8 @@ android {
         applicationId = "com.ready.reader"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 10
-        versionName = "1.0.9"
+        versionCode = 11
+        versionName = "1.1.0"
         testInstrumentationRunner = "com.tankobun.app.NovelCompatibilityInstrumentation"
 
         val clientId = configValue("anilistClientId", "ANILIST_CLIENT_ID")

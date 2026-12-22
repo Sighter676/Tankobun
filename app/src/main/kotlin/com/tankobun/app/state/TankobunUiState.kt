@@ -206,6 +206,10 @@ data class TankobunUiState(
     val downloadStorageSummary: DownloadStorageSummary = DownloadStorageSummary(),
     val downloadFolderUri: String? = null,
     val downloadExportFormat: com.tankobun.app.DownloadExportFormat = com.tankobun.app.DownloadExportFormat.CBZ,
+    val downloadCompressionLevel: com.tankobun.app.DownloadCompressionLevel = com.tankobun.app.DownloadCompressionLevel.BALANCED,
+    /** Completed chapter badges visible only until the current app process exits. */
+    val sessionDownloadedJobIds: Set<String> = emptySet(),
+    val recompressingDownloads: Boolean = false,
     val autoExportDownloads: Boolean = true,
     val cachePreferences: com.tankobun.app.cache.CachePreferences = com.tankobun.app.cache.CachePreferences(),
     val cacheStorageSummary: CacheStorageSummary = CacheStorageSummary(),

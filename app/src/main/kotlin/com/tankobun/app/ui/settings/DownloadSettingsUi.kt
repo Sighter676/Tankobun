@@ -244,6 +244,79 @@ internal fun DownloadsSettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Text(tankobunString(R.string.download_compression_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    tankobunString(R.string.download_compression_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRowCompat {
+                    TankobunChip(
+                        selected = state.downloadCompressionLevel == DownloadCompressionLevel.ORIGINAL,
+                        onClick = { viewModel.setDownloadCompressionLevel(DownloadCompressionLevel.ORIGINAL) },
+                        label = { Text(tankobunString(R.string.download_compression_original)) },
+                    )
+                    TankobunChip(
+                        selected = state.downloadCompressionLevel == DownloadCompressionLevel.LIGHT,
+                        onClick = { viewModel.setDownloadCompressionLevel(DownloadCompressionLevel.LIGHT) },
+                        label = { Text(tankobunString(R.string.download_compression_light)) },
+                    )
+                    TankobunChip(
+                        selected = state.downloadCompressionLevel == DownloadCompressionLevel.BALANCED,
+                        onClick = { viewModel.setDownloadCompressionLevel(DownloadCompressionLevel.BALANCED) },
+                        label = { Text(tankobunString(R.string.download_compression_balanced)) },
+                    )
+                    TankobunChip(
+                        selected = state.downloadCompressionLevel == DownloadCompressionLevel.STRONG,
+                        onClick = { viewModel.setDownloadCompressionLevel(DownloadCompressionLevel.STRONG) },
+                        label = { Text(tankobunString(R.string.download_compression_strong)) },
+                    )
+                    TankobunChip(
+                        selected = state.downloadCompressionLevel == DownloadCompressionLevel.MAXIMUM,
+                        onClick = { viewModel.setDownloadCompressionLevel(DownloadCompressionLevel.MAXIMUM) },
+                        label = { Text(tankobunString(R.string.download_compression_maximum)) },
+                    )
+                }
+                val compressionDescription = when (state.downloadCompressionLevel) {
+                    DownloadCompressionLevel.ORIGINAL -> R.string.download_compression_original_desc
+                    DownloadCompressionLevel.LIGHT -> R.string.download_compression_light_desc
+                    DownloadCompressionLevel.BALANCED -> R.string.download_compression_balanced_desc
+                    DownloadCompressionLevel.STRONG -> R.string.download_compression_strong_desc
+                    DownloadCompressionLevel.MAXIMUM -> R.string.download_compression_maximum_desc
+                }
+                Text(
+                    tankobunString(compressionDescription),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = viewModel::recompressExistingDownloads,
+                    enabled = !state.recompressingDownloads && state.downloads.any { it.state == DownloadState.COMPLETE },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (state.recompressingDownloads) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        tankobunString(
+                            if (state.recompressingDownloads) {
+                                R.string.download_compression_apply_running
+                            } else {
+                                R.string.download_compression_apply_existing
+                            },
+                        ),
+                    )
+                }
+                Text(
+                    tankobunString(R.string.download_compression_apply_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SettingsGroupDivider(label = tankobunString(R.string.download_export_settings))
                 Text(tankobunString(R.string.download_export_folder), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     downloadFolderLabel ?: tankobunString(R.string.download_export_folder_not_selected),

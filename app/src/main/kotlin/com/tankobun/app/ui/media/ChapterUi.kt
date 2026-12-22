@@ -400,7 +400,12 @@ internal fun SourceChapter.isReadBy(progressByChapter: Map<String, ReadingProgre
 internal fun TankobunUiState.downloadForChapter(chapter: SourceChapter): DownloadJob? {
     val mediaId = selectedMedia?.id ?: return null
     return downloads
-        .filter { it.mediaId == mediaId && it.sourceId == chapter.sourceId && it.chapterUrl == chapter.url }
+        .filter {
+            it.mediaId == mediaId &&
+                it.sourceId == chapter.sourceId &&
+                it.chapterUrl == chapter.url &&
+                (it.state != DownloadState.COMPLETE || it.id in sessionDownloadedJobIds)
+        }
         .maxByOrNull { it.updatedAtEpochMillis }
 }
 

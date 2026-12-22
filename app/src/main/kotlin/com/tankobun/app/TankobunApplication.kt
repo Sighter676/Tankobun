@@ -165,6 +165,7 @@ class AppContainer(application: Application) {
             context = application,
             downloadPageDao = database.downloadPageDao(),
             mediaDao = database.mediaDao(),
+            compressionLevelProvider = { settingsStore.downloadCompressionLevel() },
         )
     }
 
@@ -291,7 +292,7 @@ class AppContainer(application: Application) {
             val optimized = if (isNovelPage) {
                 DownloadedImageOptimizer.Result(bytes = bytes, extension = "tknovel")
             } else {
-                DownloadedImageOptimizer.optimize(bytes, pageFileExtension(page.imageUrl))
+                DownloadedImageOptimizer.optimize(bytes, pageFileExtension(page.imageUrl), settingsStore.downloadCompressionLevel())
             }
             val file = File(chapterDir, "${page.index.toString().padStart(4, '0')}.${optimized.extension}")
             val partial = File(chapterDir, "${file.name}.part")
@@ -307,6 +308,119 @@ class AppContainer(application: Application) {
                 ),
             )
             filePath
+        }
+
+    /**
+     * Applies the current image compression profile to completed offline chapters already
+     * stored on this device. Page records are updated when a JPEG replacement is written.
+     */
+    internal suspend fun recompressExistingDownloads(): DownloadRecompressionResult =
+        withContext(Dispatchers.IO) {
+            val level = settingsStore.downloadCompressionLevel()
+            val completeJobIds = database.downloadDao().allDownloads()
+                .map { it.toModel() }
+                .filter { it.state == DownloadState.COMPLETE }
+                .mapTo(mutableSetOf()) { it.id }
+            val pages = database.downloadPageDao().allPages()
+                .filter { it.jobId in completeJobIds }
+
+            var processedPages = 0
+            var changedPages = 0
+            var bytesBefore = 0L
+            var bytesAfter = 0L
+
+            pages.forEach { page ->
+                val sourceFile = File(page.filePath)
+                if (!sourceFile.isFile || sourceFile.length() <= 0L) return@forEach
+                if (page.imageUrl.startsWith("novel-text:") || sourceFile.extension.equals("tknovel", true)) {
+                    return@forEach
+                }
+
+                val originalBytes = runCatching { sourceFile.readBytes() }.getOrNull() ?: return@forEach
+                val originalSize = originalBytes.size.toLong()
+                bytesBefore += originalSize
+                processedPages += 1
+
+                val optimized = DownloadedImageOptimizer.optimize(
+                    originalBytes,
+                    sourceFile.extension,
+                    level,
+                )
+                if (
+                    optimized.bytes.size.toLong() >= originalSize &&
+                    optimized.extension.equals(sourceFile.extension, ignoreCase = true)
+                ) {
+                    bytesAfter += originalSize
+                    return@forEach
+                }
+
+                val directory = sourceFile.parentFile ?: run {
+                    bytesAfter += originalSize
+                    return@forEach
+                }
+                val targetName = page.pageIndex.toString().padStart(4, '0') + "." + optimized.extension
+                val targetFile = File(directory, targetName)
+                val temporaryFile = File(directory, targetName + ".recompress.part")
+                val backupFile = File(directory, sourceFile.name + ".recompress.bak")
+
+                val rewritten = runCatching {
+                    temporaryFile.delete()
+                    temporaryFile.writeBytes(optimized.bytes)
+
+                    if (targetFile.absolutePath == sourceFile.absolutePath) {
+                        backupFile.delete()
+                        check(sourceFile.renameTo(backupFile)) { "Could not stage the original download page" }
+                        if (!temporaryFile.renameTo(sourceFile)) {
+                            backupFile.renameTo(sourceFile)
+                            error("Could not replace the compressed download page")
+                        }
+                        runCatching {
+                            database.downloadPageDao().upsertPage(
+                                page.copy(
+                                    filePath = sourceFile.absolutePath,
+                                    updatedAtEpochMillis = System.currentTimeMillis(),
+                                ),
+                            )
+                        }.onFailure {
+                            sourceFile.delete()
+                            backupFile.renameTo(sourceFile)
+                            throw it
+                        }
+                        backupFile.delete()
+                        sourceFile.length()
+                    } else {
+                        if (targetFile.exists()) check(targetFile.delete()) { "Could not replace an older compressed page" }
+                        check(temporaryFile.renameTo(targetFile)) { "Could not finalize the compressed download page" }
+                        try {
+                            database.downloadPageDao().upsertPage(
+                                page.copy(
+                                    filePath = targetFile.absolutePath,
+                                    updatedAtEpochMillis = System.currentTimeMillis(),
+                                ),
+                            )
+                        } catch (error: Throwable) {
+                            targetFile.delete()
+                            throw error
+                        }
+                        sourceFile.delete()
+                        targetFile.length()
+                    }
+                }.getOrNull()
+
+                temporaryFile.delete()
+                if (rewritten == null) {
+                    bytesAfter += originalSize
+                } else {
+                    changedPages += 1
+                    bytesAfter += rewritten
+                }
+            }
+
+            DownloadRecompressionResult(
+                processedPages = processedPages,
+                changedPages = changedPages,
+                bytesSaved = (bytesBefore - bytesAfter).coerceAtLeast(0L),
+            )
         }
 
     private suspend fun deleteDownloadedFilesForJobs(jobIds: List<String>) =
@@ -391,6 +505,12 @@ class AppContainer(application: Application) {
         private val DOWNLOAD_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif")
     }
 }
+
+internal data class DownloadRecompressionResult(
+    val processedPages: Int,
+    val changedPages: Int,
+    val bytesSaved: Long,
+)
 
 private fun tankobunAniListUserAgent(): String =
     "ReadY/${BuildConfig.VERSION_NAME} (Android; ${BuildConfig.APPLICATION_ID}; $READY_GITHUB_URL)"

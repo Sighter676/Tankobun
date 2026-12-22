@@ -31,17 +31,46 @@ internal class DownloadDataSource(
         mediaId: Int,
         chapters: List<SourceChapter>,
         retryFailed: Boolean = true,
+        replaceCompleted: Boolean = false,
     ): BulkDownloadResult {
         var queued = 0
         var resumed = 0
         var retried = 0
         var skipped = 0
+        suspend fun enqueueNewChapter(chapter: SourceChapter) {
+            val now = System.currentTimeMillis()
+            container.downloadCoordinator.enqueue(
+                DownloadJob(
+                    id = UUID.randomUUID().toString(),
+                    mediaId = mediaId,
+                    sourceId = chapter.sourceId,
+                    mangaUrl = chapter.mangaUrl,
+                    chapterUrl = chapter.url,
+                    chapterName = chapter.name,
+                    state = DownloadState.QUEUED,
+                    pageCount = 0,
+                    completedPages = 0,
+                    retryCount = 0,
+                    createdAtEpochMillis = now,
+                    updatedAtEpochMillis = now,
+                ),
+            )
+            queued += 1
+        }
         chapters.distinctBy { "${it.sourceId}:${it.url}" }.forEach { chapter ->
             val existing = latestForChapter(mediaId, chapter.url)
             when (existing?.state) {
                 DownloadState.QUEUED,
-                DownloadState.RUNNING,
-                DownloadState.COMPLETE -> skipped += 1
+                DownloadState.RUNNING -> skipped += 1
+
+                DownloadState.COMPLETE -> {
+                    if (replaceCompleted) {
+                        container.downloadCoordinator.remove(existing.id)
+                        enqueueNewChapter(chapter)
+                    } else {
+                        skipped += 1
+                    }
+                }
 
                 DownloadState.PAUSED -> {
                     container.downloadCoordinator.resume(existing.id)
@@ -57,26 +86,7 @@ internal class DownloadDataSource(
                     }
                 }
 
-                null -> {
-                    val now = System.currentTimeMillis()
-                    container.downloadCoordinator.enqueue(
-                        DownloadJob(
-                            id = UUID.randomUUID().toString(),
-                            mediaId = mediaId,
-                            sourceId = chapter.sourceId,
-                            mangaUrl = chapter.mangaUrl,
-                            chapterUrl = chapter.url,
-                            chapterName = chapter.name,
-                            state = DownloadState.QUEUED,
-                            pageCount = 0,
-                            completedPages = 0,
-                            retryCount = 0,
-                            createdAtEpochMillis = now,
-                            updatedAtEpochMillis = now,
-                        ),
-                    )
-                    queued += 1
-                }
+                null -> enqueueNewChapter(chapter)
             }
         }
         return BulkDownloadResult(

@@ -5,13 +5,14 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import com.tankobun.app.DownloadCompressionLevel
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 
 /**
- * Keeps a readable offline image while reducing unnecessarily large source files.
- * Very tall webtoon strips keep their native dimensions; PDF export continues them
- * vertically across physical PDF pages without dropping or repeating image rows.
+ * Compresses downloaded manga images according to the user's selected quality profile.
+ * Long webtoon images are resized by width (not by their huge total height), preserving
+ * their complete vertical sequence while reducing pixels and JPEG data size.
  */
 internal object DownloadedImageOptimizer {
     data class Result(
@@ -19,17 +20,21 @@ internal object DownloadedImageOptimizer {
         val extension: String,
     )
 
-    private const val MAX_EDGE = 2400
-    private const val JPEG_QUALITY = 83
-    private const val MINIMUM_SAVING_RATIO = 0.97
-
-    fun optimize(bytes: ByteArray, originalExtension: String): Result {
+    fun optimize(
+        bytes: ByteArray,
+        originalExtension: String,
+        level: DownloadCompressionLevel = DownloadCompressionLevel.BALANCED,
+    ): Result {
         val fallbackExtension = originalExtension
             .lowercase(Locale.ROOT)
             .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) }
             ?: "jpg"
 
-        if (bytes.isEmpty() || fallbackExtension == "tknovel" || fallbackExtension == "svg") {
+        if (
+            bytes.isEmpty() ||
+            level == DownloadCompressionLevel.ORIGINAL ||
+            fallbackExtension in setOf("tknovel", "svg", "gif")
+        ) {
             return Result(bytes, fallbackExtension)
         }
 
@@ -39,12 +44,11 @@ internal object DownloadedImageOptimizer {
             return Result(bytes, fallbackExtension)
         }
 
-        // Keep tall webtoon strips intact here. They are split into readable slices in PDFs.
         val isTallStrip = bounds.outHeight.toFloat() / bounds.outWidth.toFloat() > 2.4f
+        val limitingDimension = if (isTallStrip) bounds.outWidth else maxOf(bounds.outWidth, bounds.outHeight)
         var sampleSize = 1
-        if (!isTallStrip) {
-            val largestEdge = maxOf(bounds.outWidth, bounds.outHeight)
-            while (largestEdge / (sampleSize * 2) >= MAX_EDGE) sampleSize *= 2
+        while (limitingDimension / (sampleSize * 2) >= level.maxDimensionPx) {
+            sampleSize *= 2
         }
 
         val decoded = try {
@@ -65,10 +69,9 @@ internal object DownloadedImageOptimizer {
         var resized: Bitmap? = null
         var flattened: Bitmap? = null
         return try {
-            val scale = if (isTallStrip) 1f else minOf(
-                1f,
-                MAX_EDGE.toFloat() / maxOf(decoded.width, decoded.height).toFloat(),
-            )
+            // Tall strips are capped by width only, so the full vertical sequence remains intact.
+            val decodedLimitingDimension = if (isTallStrip) decoded.width else maxOf(decoded.width, decoded.height)
+            val scale = minOf(1f, level.maxDimensionPx.toFloat() / decodedLimitingDimension.toFloat())
             val targetWidth = (decoded.width * scale).toInt().coerceAtLeast(1)
             val targetHeight = (decoded.height * scale).toInt().coerceAtLeast(1)
             val source = if (targetWidth != decoded.width || targetHeight != decoded.height) {
@@ -77,7 +80,7 @@ internal object DownloadedImageOptimizer {
                 decoded
             }
 
-            // JPEG has no alpha channel. Flatten transparent source pages on white.
+            // JPEG has no alpha channel. Flatten transparent manga pages on white.
             flattened = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
             Canvas(flattened!!).apply {
                 drawColor(Color.WHITE)
@@ -85,9 +88,11 @@ internal object DownloadedImageOptimizer {
             }
 
             val output = ByteArrayOutputStream()
-            val saved = flattened!!.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)
+            val saved = flattened!!.compress(Bitmap.CompressFormat.JPEG, level.jpegQuality, output)
             val compressed = if (saved) output.toByteArray() else ByteArray(0)
-            if (compressed.isNotEmpty() && compressed.size < bytes.size * MINIMUM_SAVING_RATIO) {
+
+            // Never replace an image with a larger file. Any actual saving is accepted.
+            if (compressed.isNotEmpty() && compressed.size < bytes.size) {
                 Result(compressed, "jpg")
             } else {
                 Result(bytes, fallbackExtension)

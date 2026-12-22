@@ -13,6 +13,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.text.Html
 import com.tankobun.app.DownloadExportFormat
+import com.tankobun.app.DownloadCompressionLevel
 import com.tankobun.core.database.DownloadPageDao
 import com.tankobun.core.database.MediaDao
 import com.tankobun.core.model.DownloadJob
@@ -30,6 +31,7 @@ internal class ChapterArchiveExporter(
     private val context: Context,
     private val downloadPageDao: DownloadPageDao,
     private val mediaDao: MediaDao,
+    private val compressionLevelProvider: () -> DownloadCompressionLevel,
 ) {
     /**
      * Creates one complete file for a chapter. PDFs follow the reader's vertical
@@ -120,7 +122,7 @@ internal class ChapterArchiveExporter(
                     zip.write(block.text.toByteArray(Charsets.UTF_8))
                     zip.closeEntry()
                 } else {
-                    val optimized = DownloadedImageOptimizer.optimize(file.readBytes(), file.extension)
+                    val optimized = DownloadedImageOptimizer.optimize(file.readBytes(), file.extension, compressionLevelProvider())
                     val extension = optimized.extension.takeIf { it in IMAGE_EXTENSIONS } ?: "jpg"
                     zip.putNextEntry(ZipEntry((index + 1).toString().padStart(4, '0') + "." + extension))
                     zip.write(optimized.bytes)

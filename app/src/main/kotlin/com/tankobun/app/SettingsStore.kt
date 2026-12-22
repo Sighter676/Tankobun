@@ -446,6 +446,13 @@ class SettingsStore(context: Context) {
     fun saveAutoExportDownloads(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_AUTO_EXPORT_DOWNLOADS, enabled).apply()
     }
+    fun downloadCompressionLevel(): DownloadCompressionLevel =
+        preferences.getString(KEY_DOWNLOAD_COMPRESSION_LEVEL, null)
+            ?.let { runCatching { DownloadCompressionLevel.valueOf(it) }.getOrNull() }
+            ?: DownloadCompressionLevel.BALANCED
+    fun saveDownloadCompressionLevel(level: DownloadCompressionLevel) {
+        preferences.edit().putString(KEY_DOWNLOAD_COMPRESSION_LEVEL, level.name).apply()
+    }
 
     fun newChapterChecksEnabled(): Boolean =
         preferences.getBoolean(KEY_NEW_CHAPTER_CHECKS_ENABLED, false)
@@ -897,6 +904,7 @@ class SettingsStore(context: Context) {
         const val KEY_DOWNLOAD_FOLDER_URI = "downloads.folder.uri"
         const val KEY_DOWNLOAD_EXPORT_FORMAT = "downloads.export.format"
         const val KEY_AUTO_EXPORT_DOWNLOADS = "downloads.auto.export"
+        const val KEY_DOWNLOAD_COMPRESSION_LEVEL = "downloads.compression.level"
         const val KEY_NEW_CHAPTER_CHECKS_ENABLED = "library.new.chapter.checks.enabled"
         const val KEY_NEW_CHAPTER_CHECK_LAST_RUN_AT = "library.new.chapter.check.last.run.at"
         const val KEY_APP_UPDATE_LAST_CHECK_AT = "app.update.last.check.at"
@@ -1037,6 +1045,21 @@ enum class BackupSchedule {
 enum class DownloadExportFormat {
     CBZ,
     PDF,
+}
+
+/**
+ * Maximum dimension for regular manga pages, or maximum width for long webtoon strips.
+ * JPEG quality is intentionally configurable down to a visibly lossy maximum mode.
+ */
+enum class DownloadCompressionLevel(
+    val maxDimensionPx: Int,
+    val jpegQuality: Int,
+) {
+    ORIGINAL(0, 100),
+    LIGHT(2600, 90),
+    BALANCED(2200, 78),
+    STRONG(1600, 64),
+    MAXIMUM(1200, 45),
 }
 
 enum class BackupContent {

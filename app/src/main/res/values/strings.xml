@@ -623,6 +623,24 @@
     <string name="downloads_storage_detail_complete">%1$d complete</string>
     <string name="downloads_storage_detail_active">%1$d active</string>
 
+    <string name="download_compression_title">Image compression</string>
+    <string name="download_compression_desc">Choose how much ReadY compresses downloaded manga images. The selected level is used for new downloads and exported PDFs or CBZ files.</string>
+    <string name="download_compression_original">Original</string>
+    <string name="download_compression_light">Light</string>
+    <string name="download_compression_balanced">Balanced</string>
+    <string name="download_compression_strong">Strong</string>
+    <string name="download_compression_maximum">Maximum</string>
+    <string name="download_compression_original_desc">Keep original image data. Largest files and no added JPEG quality loss.</string>
+    <string name="download_compression_light_desc">JPEG quality 90, up to 2600 px for regular pages and strip width. Very slight quality change.</string>
+    <string name="download_compression_balanced_desc">JPEG quality 78, up to 2200 px. A balance between file size and readable detail.</string>
+    <string name="download_compression_strong_desc">JPEG quality 64, up to 1600 px. Smaller files, with visible softness in fine lines and text.</string>
+    <string name="download_compression_maximum_desc">JPEG quality 45, up to 1200 px. Strong size reduction, but images and small text can look noticeably blurry.</string>
+    <string name="download_compression_apply_existing">Optimize existing downloads</string>
+    <string name="download_compression_apply_running">Optimizing downloads…</string>
+    <string name="download_compression_apply_desc">Re-encode completed chapters already stored on this phone using the selected level. Maximum compression can reduce image quality.</string>
+    <string name="msg_download_compression_saved">Optimized %2$d images and saved %1$s.</string>
+    <string name="msg_download_compression_no_savings">No smaller image files could be created at this level.</string>
+    <string name="msg_download_compression_failed">Could not optimize some existing downloads. Your original pages were kept where possible.</string>
     <string name="download_export_settings">Chapter export</string>
     <string name="download_export_folder">Save archives to</string>
     <string name="download_export_folder_not_selected">No folder selected. ReadY will keep downloads available inside the app only.</string>

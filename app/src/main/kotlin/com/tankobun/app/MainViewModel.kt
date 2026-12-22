@@ -253,6 +253,8 @@ class MainViewModel(
     private val recommendationShareDataSource = RecommendationShareDataSource(container)
     private val cacheStorageDataSource = CacheStorageDataSource(container)
     private val downloadDataSource = DownloadDataSource(container)
+    private var receivedInitialDownloadSnapshot = false
+    private var observedDownloadStatesById: Map<String, DownloadState> = emptyMap()
     private val extensionDataSource = ExtensionDataSource(container)
     private var extensionInstallJob: Job? = null
     private var extensionRepositoryJob: Job? = null
@@ -362,6 +364,7 @@ class MainViewModel(
             keepNextTenDownloads = container.settingsStore.keepNextTenDownloads(),
             downloadFolderUri = container.settingsStore.downloadFolderUri(),
             downloadExportFormat = container.settingsStore.downloadExportFormat(),
+            downloadCompressionLevel = container.settingsStore.downloadCompressionLevel(),
             autoExportDownloads = container.settingsStore.autoExportDownloads(),
             newChapterChecksEnabled = container.settingsStore.newChapterChecksEnabled(),
             lastNewChapterCheckAtEpochMillis = container.settingsStore.lastNewChapterCheckAtEpochMillis(),
@@ -400,10 +403,23 @@ class MainViewModel(
             try {
                 downloadDataSource.observeDownloads().collect { downloads ->
                     val storageSummary = downloadDataSource.storageSummary(downloads)
-                    _state.update {
-                        it.copy(
+                    val latestStates = downloads.associate { it.id to it.state }
+                    val completedDuringThisSession = if (receivedInitialDownloadSnapshot) {
+                        downloads
+                            .filter { it.state == DownloadState.COMPLETE && observedDownloadStatesById[it.id] != DownloadState.COMPLETE }
+                            .mapTo(mutableSetOf()) { it.id }
+                    } else {
+                        emptySet()
+                    }
+                    observedDownloadStatesById = latestStates
+                    receivedInitialDownloadSnapshot = true
+                    val presentJobIds = latestStates.keys
+                    _state.update { current ->
+                        current.copy(
                             downloads = downloads,
                             downloadStorageSummary = storageSummary,
+                            sessionDownloadedJobIds =
+                                (current.sessionDownloadedJobIds intersect presentJobIds) + completedDuringThisSession,
                         )
                     }
                 }
@@ -5307,8 +5323,21 @@ class MainViewModel(
     fun enqueueDownload(chapter: SourceChapter) {
         if (reviewSelectedSourceIfNeeded()) return
         viewModelScope.launch {
-            val media = _state.value.selectedMedia ?: return@launch
-            val result = enqueueChapterDownloads(media.id, listOf(chapter))
+            val snapshot = _state.value
+            val media = snapshot.selectedMedia ?: return@launch
+            val priorCompleted = snapshot.downloads.firstOrNull {
+                it.mediaId == media.id &&
+                    it.sourceId == chapter.sourceId &&
+                    it.chapterUrl == chapter.url &&
+                    it.state == DownloadState.COMPLETE
+            }
+            val replacePriorSessionCopy = priorCompleted != null &&
+                priorCompleted.id !in snapshot.sessionDownloadedJobIds
+            val result = enqueueChapterDownloads(
+                media.id,
+                listOf(chapter),
+                replaceCompleted = replacePriorSessionCopy,
+            )
             val message = when {
                 result.queued > 0 -> string(R.string.msg_queued_chapter, chapter.name)
                 result.resumed > 0 -> string(R.string.msg_resumed_chapter, chapter.name)
@@ -5570,12 +5599,14 @@ class MainViewModel(
         mediaId: Int,
         chapters: List<SourceChapter>,
         retryFailed: Boolean = true,
+        replaceCompleted: Boolean = false,
     ): BulkDownloadResult {
         cancelReaderPageCacheJobs()
         return downloadDataSource.enqueueChapters(
             mediaId = mediaId,
             chapters = chapters,
             retryFailed = retryFailed,
+            replaceCompleted = replaceCompleted,
         )
     }
 
@@ -5671,6 +5702,51 @@ class MainViewModel(
     fun setAutoExportDownloads(enabled: Boolean) {
         container.settingsStore.saveAutoExportDownloads(enabled)
         _state.update { it.copy(autoExportDownloads = enabled) }
+    }
+
+    fun setDownloadCompressionLevel(level: DownloadCompressionLevel) {
+        container.settingsStore.saveDownloadCompressionLevel(level)
+        _state.update { it.copy(downloadCompressionLevel = level) }
+    }
+
+    fun recompressExistingDownloads() {
+        if (_state.value.recompressingDownloads) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    recompressingDownloads = true,
+                    message = string(R.string.download_compression_apply_running),
+                )
+            }
+            runCatching { container.recompressExistingDownloads() }
+                .onSuccess { result ->
+                    val downloads = downloadDataSource.allDownloads()
+                    val storageSummary = downloadDataSource.storageSummary(downloads)
+                    val message = if (result.bytesSaved > 0L) {
+                        val saved = android.text.format.Formatter.formatShortFileSize(container.application, result.bytesSaved)
+                        string(R.string.msg_download_compression_saved, saved, result.changedPages)
+                    } else {
+                        string(R.string.msg_download_compression_no_savings)
+                    }
+                    _state.update {
+                        it.copy(
+                            downloads = downloads,
+                            downloadStorageSummary = storageSummary,
+                            recompressingDownloads = false,
+                            message = message,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    Log.w(TAG, "Existing download recompression failed", error)
+                    _state.update {
+                        it.copy(
+                            recompressingDownloads = false,
+                            message = string(R.string.msg_download_compression_failed),
+                        )
+                    }
+                }
+        }
     }
 
     fun exportDownload(jobId: String) {
