@@ -360,6 +360,9 @@ class MainViewModel(
             chapterListStartsAtFirst = container.settingsStore.chapterListStartsAtFirst(),
             chapterGroupPreferences = container.settingsStore.chapterGroupPreferences(),
             keepNextTenDownloads = container.settingsStore.keepNextTenDownloads(),
+            downloadFolderUri = container.settingsStore.downloadFolderUri(),
+            downloadExportFormat = container.settingsStore.downloadExportFormat(),
+            autoExportDownloads = container.settingsStore.autoExportDownloads(),
             newChapterChecksEnabled = container.settingsStore.newChapterChecksEnabled(),
             lastNewChapterCheckAtEpochMillis = container.settingsStore.lastNewChapterCheckAtEpochMillis(),
             appUpdateLastCheckedAtEpochMillis = container.settingsStore.lastAppUpdateCheckAtEpochMillis(),
@@ -5630,6 +5633,72 @@ class MainViewModel(
             downloadDataSource.removeAll()
             refreshDownloadState()
             _state.update { it.copy(message = string(R.string.msg_removed_all_downloads)) }
+        }
+    }
+
+    fun setDownloadFolder(uri: Uri) {
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        val persisted = runCatching {
+            container.application.contentResolver.takePersistableUriPermission(uri, flags)
+        }.isSuccess
+        if (!persisted) {
+            _state.update { it.copy(message = string(R.string.msg_download_folder_permission_failed)) }
+            return
+        }
+        val value = uri.toString()
+        container.settingsStore.saveDownloadFolderUri(value)
+        _state.update { it.copy(downloadFolderUri = value, message = string(R.string.msg_download_folder_selected)) }
+    }
+
+    fun clearDownloadFolder() {
+        _state.value.downloadFolderUri?.let { stored ->
+            runCatching {
+                container.application.contentResolver.releasePersistableUriPermission(
+                    Uri.parse(stored),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
+        container.settingsStore.saveDownloadFolderUri(null)
+        _state.update { it.copy(downloadFolderUri = null, message = string(R.string.msg_download_folder_cleared)) }
+    }
+
+    fun setDownloadExportFormat(format: DownloadExportFormat) {
+        container.settingsStore.saveDownloadExportFormat(format)
+        _state.update { it.copy(downloadExportFormat = format) }
+    }
+
+    fun setAutoExportDownloads(enabled: Boolean) {
+        container.settingsStore.saveAutoExportDownloads(enabled)
+        _state.update { it.copy(autoExportDownloads = enabled) }
+    }
+
+    fun exportDownload(jobId: String) {
+        val snapshot = _state.value
+        val job = snapshot.downloads.firstOrNull { it.id == jobId }
+        if (job == null || job.state != DownloadState.COMPLETE) {
+            _state.update { it.copy(message = string(R.string.msg_download_export_not_ready)) }
+            return
+        }
+        val folder = snapshot.downloadFolderUri
+        if (folder.isNullOrBlank()) {
+            _state.update { it.copy(message = string(R.string.msg_download_export_choose_folder)) }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(message = string(R.string.msg_download_exporting)) }
+            runCatching {
+                container.chapterArchiveExporter.export(
+                    job = job,
+                    folderUriString = folder,
+                    format = snapshot.downloadExportFormat,
+                )
+            }.onSuccess {
+                _state.update { it.copy(message = string(R.string.msg_download_exported, snapshot.downloadExportFormat.name)) }
+            }.onFailure { error ->
+                Log.w(TAG, "Chapter export failed for ${job.chapterName}", error)
+                _state.update { it.copy(message = string(R.string.msg_download_export_failed)) }
+            }
         }
     }
 

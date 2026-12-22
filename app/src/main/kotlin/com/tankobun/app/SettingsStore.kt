@@ -431,6 +431,22 @@ class SettingsStore(context: Context) {
         preferences.edit().putBoolean(KEY_KEEP_NEXT_TEN_DOWNLOADS, enabled).apply()
     }
 
+    fun downloadFolderUri(): String? = preferences.getString(KEY_DOWNLOAD_FOLDER_URI, null)
+    fun saveDownloadFolderUri(uri: String?) {
+        preferences.edit().putString(KEY_DOWNLOAD_FOLDER_URI, uri).apply()
+    }
+    fun downloadExportFormat(): DownloadExportFormat =
+        preferences.getString(KEY_DOWNLOAD_EXPORT_FORMAT, null)
+            ?.let { runCatching { DownloadExportFormat.valueOf(it) }.getOrNull() }
+            ?: DownloadExportFormat.CBZ
+    fun saveDownloadExportFormat(format: DownloadExportFormat) {
+        preferences.edit().putString(KEY_DOWNLOAD_EXPORT_FORMAT, format.name).apply()
+    }
+    fun autoExportDownloads(): Boolean = preferences.getBoolean(KEY_AUTO_EXPORT_DOWNLOADS, true)
+    fun saveAutoExportDownloads(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_AUTO_EXPORT_DOWNLOADS, enabled).apply()
+    }
+
     fun newChapterChecksEnabled(): Boolean =
         preferences.getBoolean(KEY_NEW_CHAPTER_CHECKS_ENABLED, false)
 
@@ -878,6 +894,9 @@ class SettingsStore(context: Context) {
         const val KEY_SAVED_BROWSE_FILTERS = "browse.saved.filters"
         const val KEY_CHAPTER_LIST_STARTS_AT_FIRST = "chapters.list.starts.at.first"
         const val KEY_KEEP_NEXT_TEN_DOWNLOADS = "downloads.keep.next.ten"
+        const val KEY_DOWNLOAD_FOLDER_URI = "downloads.folder.uri"
+        const val KEY_DOWNLOAD_EXPORT_FORMAT = "downloads.export.format"
+        const val KEY_AUTO_EXPORT_DOWNLOADS = "downloads.auto.export"
         const val KEY_NEW_CHAPTER_CHECKS_ENABLED = "library.new.chapter.checks.enabled"
         const val KEY_NEW_CHAPTER_CHECK_LAST_RUN_AT = "library.new.chapter.check.last.run.at"
         const val KEY_APP_UPDATE_LAST_CHECK_AT = "app.update.last.check.at"
@@ -1013,6 +1032,11 @@ enum class BackupSchedule {
     DAILY,
     WEEKLY,
     MONTHLY,
+}
+
+enum class DownloadExportFormat {
+    CBZ,
+    PDF,
 }
 
 enum class BackupContent {

@@ -159,6 +159,14 @@ class AppContainer(application: Application) {
     val sourceHost = TachiyomiSourceHost(application, extensionTrustStore)
     val sourceMatcher = SourceMatcher()
 
+    internal val chapterArchiveExporter by lazy {
+        com.tankobun.app.download.ChapterArchiveExporter(
+            context = application,
+            downloadPageDao = database.downloadPageDao(),
+            mediaDao = database.mediaDao(),
+        )
+    }
+
     val downloadCoordinator = DownloadCoordinator(
         context = application,
         downloadDao = database.downloadDao(),
@@ -234,6 +242,18 @@ class AppContainer(application: Application) {
                 val obsolete = database.downloadPageDao().pagesForJob(job.id).filter { it.pageIndex !in indexes }
                 database.downloadPageDao().deletePagesOutsideIndexes(job.id, indexes)
                 deleteDownloadedFiles(obsolete.map { it.filePath })
+                val folderUri = settingsStore.downloadFolderUri()
+                if (settingsStore.autoExportDownloads() && !folderUri.isNullOrBlank()) {
+                    runCatching {
+                        chapterArchiveExporter.export(
+                            job = job,
+                            folderUriString = folderUri,
+                            format = settingsStore.downloadExportFormat(),
+                        )
+                    }.onFailure { error ->
+                        android.util.Log.w("ReadYDownloads", "Automatic chapter export failed for " + job.chapterName, error)
+                    }
+                }
             }
 
             override suspend fun writePage(job: DownloadJob, page: ReaderPage, bytes: ByteArray): String =
