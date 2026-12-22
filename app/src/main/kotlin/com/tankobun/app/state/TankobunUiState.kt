@@ -216,6 +216,7 @@ data class TankobunUiState(
     val readerMode: ReaderMode = ReaderMode.PAGED,
     val readerPageGapLevel: Int = 0,
     val showWebtoonChapterDividers: Boolean = false,
+    val downloadNextChapterWhileReading: Boolean = false,
     val readerScreenOrientation: ReaderScreenOrientation = ReaderScreenOrientation.SYSTEM,
     val busy: Boolean = false,
     val message: String? = null,
