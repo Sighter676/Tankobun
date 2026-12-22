@@ -141,7 +141,7 @@ class DownloadTaskRunner(
     }
 
     private companion object {
-        const val DEFAULT_PAGE_CONCURRENCY = 5
+        const val DEFAULT_PAGE_CONCURRENCY = 8
     }
 }
 
