@@ -2884,14 +2884,6 @@ class MainViewModel(
             val chapter = snapshot.activeChapter
             if (media != null && chapter != null) {
                 loadAdjacentReaderSegments(media.id, chapter)
-                if (_state.value.downloadNextChapterWhileReading) {
-                    val nextChapter = _state.value.readingChapters.nextInReadingOrderAfter(chapter)
-                    if (nextChapter != null) {
-                        viewModelScope.launch {
-                            downloadDataSource.enqueueChapters(media.id, listOf(nextChapter), retryFailed = false)
-                        }
-                    }
-                }
             }
         }
     }
@@ -4526,6 +4518,14 @@ class MainViewModel(
                     preferredDirection = 1,
                 )
                 loadAdjacentReaderSegments(media.id, chapter)
+                if (_state.value.downloadNextChapterWhileReading) {
+                    val nextChapter = _state.value.readingChapters.nextInReadingOrderAfter(chapter)
+                    if (nextChapter != null) {
+                        viewModelScope.launch {
+                            downloadDataSource.enqueueChapters(media.id, listOf(nextChapter), retryFailed = false)
+                        }
+                    }
+                }
             }.onFailure { error ->
                 Log.w(TAG, "Page load failed for ${source?.name ?: "cached source"}/${chapter.name}", error)
                 val readerError = readerLoadErrorFor(localizedContext(), error, source)
