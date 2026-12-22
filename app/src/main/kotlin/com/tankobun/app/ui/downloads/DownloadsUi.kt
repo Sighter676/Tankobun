@@ -121,6 +121,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
@@ -218,6 +219,29 @@ internal fun DownloadsScreen(
     val hasFailedDownloads = state.downloads.any { it.state == DownloadState.FAILED }
     val compactLayout = LocalConfiguration.current.smallestScreenWidthDp in 1 until 600
     val downloadSummary = state.downloadSummaryLabel()
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf(DownloadQueueFilter.ALL.name) }
+    var newestFirst by rememberSaveable { mutableStateOf(true) }
+    val filter = runCatching { DownloadQueueFilter.valueOf(selectedFilter) }.getOrDefault(DownloadQueueFilter.ALL)
+    val visibleDownloads = remember(state.downloads, searchQuery, filter, newestFirst, state.libraryItems) {
+        state.downloads
+            .filter { job ->
+                when (filter) {
+                    DownloadQueueFilter.ALL -> true
+                    DownloadQueueFilter.ACTIVE -> job.state == DownloadState.QUEUED || job.state == DownloadState.RUNNING
+                    DownloadQueueFilter.PAUSED -> job.state == DownloadState.PAUSED
+                    DownloadQueueFilter.COMPLETE -> job.state == DownloadState.COMPLETE
+                    DownloadQueueFilter.FAILED -> job.state == DownloadState.FAILED
+                }
+            }
+            .filter { job ->
+                searchQuery.isBlank() ||
+                    job.chapterName.contains(searchQuery, ignoreCase = true) ||
+                    state.downloadedMediaTitle(job.mediaId).contains(searchQuery, ignoreCase = true)
+            }
+            .sortedBy { it.createdAtEpochMillis }
+            .let { sorted -> if (newestFirst) sorted.reversed() else sorted }
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -269,6 +293,47 @@ internal fun DownloadsScreen(
                 }
             }
         }
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(tankobunString(R.string.downloads_search)) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(TankobunIcons.Close, contentDescription = tankobunString(R.string.downloads_clear_search))
+                        }
+                    }
+                },
+            )
+            FlowRowCompat {
+                listOf(
+                    DownloadQueueFilter.ALL,
+                    DownloadQueueFilter.ACTIVE,
+                    DownloadQueueFilter.PAUSED,
+                    DownloadQueueFilter.COMPLETE,
+                    DownloadQueueFilter.FAILED,
+                ).forEach { option ->
+                    val count = when (option) {
+                        DownloadQueueFilter.ALL -> state.downloads.size
+                        DownloadQueueFilter.ACTIVE -> state.downloads.count { it.state == DownloadState.QUEUED || it.state == DownloadState.RUNNING }
+                        DownloadQueueFilter.PAUSED -> state.downloads.count { it.state == DownloadState.PAUSED }
+                        DownloadQueueFilter.COMPLETE -> state.downloads.count { it.state == DownloadState.COMPLETE }
+                        DownloadQueueFilter.FAILED -> state.downloads.count { it.state == DownloadState.FAILED }
+                    }
+                    FilterChip(
+                        selected = filter == option,
+                        onClick = { selectedFilter = option.name },
+                        label = { Text("${option.label} (${count})") },
+                    )
+                }
+                TextButton(onClick = { newestFirst = !newestFirst }) {
+                    Text(tankobunString(if (newestFirst) R.string.downloads_sort_newest else R.string.downloads_sort_oldest))
+                }
+            }
+        }
         if (hasActiveDownloads || hasPausedDownloads || hasFailedDownloads) item {
             FlowRowCompat {
                 if (hasActiveDownloads) {
@@ -299,8 +364,12 @@ internal fun DownloadsScreen(
             item {
                 TankobunEmptyState(title = tankobunString(R.string.downloads_empty))
             }
+        } else if (visibleDownloads.isEmpty()) {
+            item {
+                Text(tankobunString(R.string.downloads_no_filter_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         } else {
-            items(state.downloads, key = { it.id }) { job ->
+            items(visibleDownloads, key = { it.id }) { job ->
                 DownloadJobRow(
                     job = job,
                     novel = state.allInstalledSources.any { it.id == job.sourceId && it.contentKind == com.tankobun.core.model.ReadingContentKind.NOVEL } || state.libraryItems.any { it.media.id == job.mediaId && it.media.readingContentKind == com.tankobun.core.model.ReadingContentKind.NOVEL },
@@ -308,6 +377,7 @@ internal fun DownloadsScreen(
                     onResume = { viewModel.resumeDownload(job.id) },
                     onRetry = { viewModel.retryDownload(job.id) },
                     onRemove = { viewModel.removeDownload(job.id) },
+                    onExport = { viewModel.exportDownload(job.id) },
                 )
             }
         }
@@ -322,6 +392,7 @@ internal fun DownloadJobRow(
     onResume: () -> Unit,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
+    onExport: (() -> Unit)? = null,
 ) {
     ElevatedCard(shape = LocalTankobunStyle.current.themeShapes.panel) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -344,6 +415,11 @@ internal fun DownloadJobRow(
                 },
                 trailingContent = {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (job.state == DownloadState.COMPLETE && onExport != null) {
+                            IconButton(onClick = onExport) {
+                                Icon(TankobunIcons.Download, contentDescription = tankobunString(R.string.download_export_action))
+                            }
+                        }
                         when (job.state) {
                             DownloadState.QUEUED,
                             DownloadState.RUNNING -> IconButton(onClick = onPause) {
@@ -400,4 +476,13 @@ internal fun TankobunUiState.downloadSummaryLabel(): String {
         failed.takeIf { it > 0 }?.let { tankobunString(R.string.downloads_failed_count, it) },
         complete.takeIf { it > 0 }?.let { tankobunString(R.string.downloads_complete_count, it) },
     ).joinToString(" / ")
+}
+
+
+private enum class DownloadQueueFilter(val label: String) {
+    ALL("All"),
+    ACTIVE("Active"),
+    PAUSED("Paused"),
+    COMPLETE("Complete"),
+    FAILED("Failed"),
 }

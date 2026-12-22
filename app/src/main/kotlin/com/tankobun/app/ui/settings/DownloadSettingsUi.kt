@@ -213,6 +213,13 @@ internal fun DownloadsSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var pendingDelete by remember { mutableStateOf<PendingDownloadDelete?>(null) }
+    val context = LocalContext.current
+    val downloadFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> uri?.let(viewModel::setDownloadFolder) }
+    val downloadFolderLabel = remember(context, state.downloadFolderUri) {
+        downloadFolderDisplayLabel(context, state.downloadFolderUri)
+    }
     LaunchedEffect(Unit) {
         viewModel.refreshCacheStorageSummary()
     }
@@ -226,6 +233,66 @@ internal fun DownloadsSettingsScreen(
         }
         val hasPausedDownloads = state.downloads.any { it.state == DownloadState.PAUSED }
         val hasFailedDownloads = state.downloads.any { it.state == DownloadState.FAILED }
+
+        SettingsGroupDivider(label = tankobunString(R.string.download_export_settings))
+        TankobunPanel(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalTankobunStyle.current.colors.panel,
+            contentColor = LocalTankobunStyle.current.colors.panelContent,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(tankobunString(R.string.download_export_folder), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    downloadFolderLabel ?: tankobunString(R.string.download_export_folder_not_selected),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRowCompat {
+                    TankobunActionButton(
+                        label = tankobunString(R.string.download_export_choose_folder),
+                        icon = TankobunIcons.Download,
+                        onClick = { downloadFolderLauncher.launch(null) },
+                        filled = false,
+                    )
+                    if (state.downloadFolderUri != null) {
+                        TankobunActionButton(
+                            label = tankobunString(R.string.download_export_clear_folder),
+                            icon = TankobunIcons.Close,
+                            onClick = viewModel::clearDownloadFolder,
+                            filled = false,
+                        )
+                    }
+                }
+                Text(tankobunString(R.string.download_export_format), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(tankobunString(R.string.download_export_format_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRowCompat {
+                    TankobunChip(
+                        selected = state.downloadExportFormat == DownloadExportFormat.CBZ,
+                        onClick = { viewModel.setDownloadExportFormat(DownloadExportFormat.CBZ) },
+                        label = { Text(tankobunString(R.string.download_export_cbz)) },
+                    )
+                    TankobunChip(
+                        selected = state.downloadExportFormat == DownloadExportFormat.PDF,
+                        onClick = { viewModel.setDownloadExportFormat(DownloadExportFormat.PDF) },
+                        label = { Text(tankobunString(R.string.download_export_pdf)) },
+                    )
+                }
+                SettingsToggleRow(
+                    title = tankobunString(R.string.download_export_auto),
+                    subtitle = tankobunString(R.string.download_export_auto_desc),
+                    checked = state.autoExportDownloads,
+                    onCheckedChange = viewModel::setAutoExportDownloads,
+                )
+                Text(
+                    tankobunString(R.string.download_export_storage_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -281,6 +348,7 @@ internal fun DownloadsSettingsScreen(
                         onResume = { viewModel.resumeDownload(job.id) },
                         onRetry = { viewModel.retryDownload(job.id) },
                         onRemove = { viewModel.removeDownload(job.id) },
+                        onExport = { viewModel.exportDownload(job.id) },
                     )
                 }
             }
@@ -970,4 +1038,27 @@ internal fun MediaViewMode.mediaViewSettingsSummary(columns: Int, showWholeCover
             framing,
         )
     }
+}
+
+
+private fun downloadFolderDisplayLabel(context: Context, uriString: String?): String? {
+    val uri = uriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: return null
+    val treeId = runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+    val documentUri = treeId?.let {
+        runCatching { android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, it) }.getOrNull()
+    }
+    val name = documentUri?.let { target ->
+        runCatching {
+            context.contentResolver.query(
+                target,
+                arrayOf(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull()
+    }
+    return name?.takeIf { it.isNotBlank() }
+        ?: treeId?.substringAfterLast(':')?.takeIf { it.isNotBlank() }
+        ?: uri.lastPathSegment
 }
