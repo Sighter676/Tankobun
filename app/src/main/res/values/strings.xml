@@ -649,6 +649,7 @@
     <string name="msg_download_exporting">Exporting chapter…</string>
     <string name="msg_download_exported">Chapter exported as %1$s.</string>
     <string name="msg_download_export_failed">Chapter export failed. The offline download is still available; try exporting again.</string>
+    <string name="msg_download_exported_parts">Chapter split into %1$d labelled PDF parts.</string>
     <string name="cache_storage_title">Cache</string>
     <string name="cache_storage_desc">Temporary catalog, image, source, and reader page data.</string>
     <string name="cache_storage_anilist_images">Catalogs and images</string>

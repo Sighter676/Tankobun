@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.tankobun.app.cache.AdjustableDiskCache
+import com.tankobun.app.download.DownloadedImageOptimizer
 import coil3.network.cachecontrol.CacheControlCacheStrategy
 import okio.Path.Companion.toOkioPath
 import kotlinx.coroutines.CoroutineScope
@@ -286,9 +287,15 @@ class AppContainer(application: Application) {
                 downloadsRoot(),
                 "${job.mediaId}/${job.sourceId}/${stableFileKey(job.chapterUrl)}",
             ).also { it.mkdirs() }
-            val file = File(chapterDir, "${page.index.toString().padStart(4, '0')}.${pageFileExtension(page.imageUrl)}")
+            val isNovelPage = page.novelBlock != null || page.imageUrl.startsWith("novel-text:")
+            val optimized = if (isNovelPage) {
+                DownloadedImageOptimizer.Result(bytes = bytes, extension = "tknovel")
+            } else {
+                DownloadedImageOptimizer.optimize(bytes, pageFileExtension(page.imageUrl))
+            }
+            val file = File(chapterDir, "${page.index.toString().padStart(4, '0')}.${optimized.extension}")
             val partial = File(chapterDir, "${file.name}.part")
-            partial.writeBytes(bytes)
+            partial.writeBytes(optimized.bytes)
             if (file.exists()) file.delete()
             check(partial.renameTo(file)) { "Could not store page ${page.index + 1}" }
             val filePath = file.absolutePath
