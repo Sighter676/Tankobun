@@ -364,6 +364,7 @@ class MainViewModel(
             hiddenExtensionRepositories = container.settingsStore.hiddenExtensionRepositories(),
             readerPageGapLevel = container.settingsStore.readerPageGapLevel(),
             showWebtoonChapterDividers = container.settingsStore.showWebtoonChapterDividers(),
+            downloadNextChapterWhileReading = container.settingsStore.downloadNextChapterWhileReading(),
             readerScreenOrientation = container.settingsStore.readerScreenOrientation(),
             readerDirection = container.settingsStore.readerDirection(),
             readerBackground = container.settingsStore.readerBackground(),
@@ -1888,6 +1889,7 @@ class MainViewModel(
                 hiddenExtensionRepositories = store.hiddenExtensionRepositories(),
                 readerPageGapLevel = store.readerPageGapLevel(),
                 showWebtoonChapterDividers = store.showWebtoonChapterDividers(),
+                downloadNextChapterWhileReading = store.downloadNextChapterWhileReading(),
                 readerScreenOrientation = store.readerScreenOrientation(),
                 readerDirection = store.readerDirection(),
                 readerBackground = store.readerBackground(),
@@ -3099,6 +3101,14 @@ class MainViewModel(
             val chapter = snapshot.activeChapter
             if (media != null && chapter != null) {
                 loadAdjacentReaderSegments(media.id, chapter)
+                if (_state.value.downloadNextChapterWhileReading) {
+                    val nextChapter = _state.value.readingChapters.nextInReadingOrderAfter(chapter)
+                    if (nextChapter != null) {
+                        viewModelScope.launch {
+                            downloadDataSource.enqueueChapters(media.id, listOf(nextChapter), retryFailed = false)
+                        }
+                    }
+                }
             }
         }
     }
@@ -3112,6 +3122,11 @@ class MainViewModel(
     fun setShowWebtoonChapterDividers(enabled: Boolean) {
         container.settingsStore.saveShowWebtoonChapterDividers(enabled)
         _state.update { it.copy(showWebtoonChapterDividers = enabled) }
+    }
+
+    fun setDownloadNextChapterWhileReading(enabled: Boolean) {
+        container.settingsStore.saveDownloadNextChapterWhileReading(enabled)
+        _state.update { it.copy(downloadNextChapterWhileReading = enabled) }
     }
 
     fun setReaderScreenOrientation(orientation: ReaderScreenOrientation) {
